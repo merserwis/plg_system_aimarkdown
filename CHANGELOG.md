@@ -22,7 +22,7 @@ All changes of **AI Markdown for Gridbox**, newest first. Each version is also p
 - The visit of a bot is written to the database after the Markdown or `/llms.txt` has been sent (PHP-FPM), not before.
 - Errors of the `/llms.txt` generation are written to `administrator/logs/plg_system_aimarkdown.php`; the message pointed to the Joomla log, but Joomla stored nothing for that category.
 
-### 🧹 Other
+### 🧹 Changes
 
 - The installer refuses databases other than MySQL and MariaDB before anything is installed (the log table and its queries are MySQL only).
 - `update.xml` announces the package (`pkg_aimarkdown`), not the system plugin: Joomla shows the update on the package, which is what it installs.

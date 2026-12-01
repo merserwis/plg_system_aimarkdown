@@ -1,0 +1,558 @@
+<?xml version="1.0" encoding="utf-8"?>
+<changelogs>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.8.0</version>
+        <fix>
+            <item>Saving in the Gridbox editor empties the Markdown cache</item>
+            <item>Joomla's page cache no longer answers a Markdown request with the HTML page</item>
+        </fix>
+        <addition>
+            <item>Visits of AI bots to the HTML pages are counted</item>
+            <item>.md addresses</item>
+            <item>Joomla Scheduler task</item>
+            <item>Saving content marks /llms.txt to be made again</item>
+        </addition>
+        <change>
+            <item>The visit of a bot is written to the database after the Markdown or /llms.txt has been...</item>
+            <item>Errors of the /llms.txt generation are written to...</item>
+            <item>The installer refuses databases other than MySQL and MariaDB before anything is...</item>
+            <item>Update.xml announces the package (pkg_aimarkdown), not the system plugin: Joomla shows...</item>
+            <item>Tests (tests/run.php, run inside a Joomla site with Gridbox): content negotiation...</item>
+            <item>Nothing to do: settings are kept, the log table gets the column format (visits before...</item>
+        </change>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.8.0" target="_blank" rel="noopener noreferrer">The full list of changes of 1.8.0 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.7.1</version>
+        <fix>
+            <item>The Markdown cache ends with a scheduled publication</item>
+        </fix>
+        <change>
+            <item>Nothing to do</item>
+            <item>1.7.0: From 1.6.8: nothing to do, nothing changes</item>
+            <item>1.7.0: From 1.6.7 or earlier: read the changes of 1.6.8 below (the new panel, /llms.txt with...</item>
+        </change>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.7.1" target="_blank" rel="noopener noreferrer">The full list of changes of 1.7.1 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.7.0</version>
+        <change>
+            <item>From 1.6.8: nothing to do, nothing changes</item>
+            <item>From 1.6.7 or earlier: read the changes of 1.6.8 below (the new panel, /llms.txt with...</item>
+        </change>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.7.0" target="_blank" rel="noopener noreferrer">The full list of changes of 1.7.0 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.6.8</version>
+        <security>
+            <item>1.6.0: /llms.txt could be poisoned through the Host header</item>
+            <item>1.6.0: Forged Host headers in the Markdown cache</item>
+            <item>1.6.0: The cache could be flooded</item>
+            <item>1.6.0: The visit log had no limit</item>
+            <item>1.6.0: Proxy IP header</item>
+            <item>1.6.0: Error details</item>
+            <item>1.6.0: CSRF token in the request body</item>
+            <item>1.6.0: The dashboard widget is shown only to administrators who may manage extensions</item>
+            <item>1.6.0: Markdown responses send X-Content-Type-Options: nosniff</item>
+        </security>
+        <fix>
+            <item>Administrator panel</item>
+            <item>/llms.txt lists only what visitors can see</item>
+            <item>Switching /llms.txt off no longer deletes a file you keep by hand</item>
+            <item>A stranger's request cannot empty the cache</item>
+            <item>Accept: text/html, text/markdown;q=0</item>
+            <item>A site switched to offline</item>
+            <item>A missing /llms.txt</item>
+            <item>Prices such as 1,234</item>
+            <item>Settings file</item>
+            <item>1.6.7: The Link header announces only what it should</item>
+            <item>1.6.7: Markdown of a page that is not a product</item>
+            <item>1.6.7: The type of the front matter is true</item>
+            <item>1.6.7: No menu in the Markdown</item>
+            <item>1.6.7: Changes in /llms.txt</item>
+            <item>1.6.5: Accents, Polish letters and curly quotes in titles</item>
+            <item>1.6.3: Languages</item>
+            <item>1.6.2: Settings file</item>
+            <item>1.6.1: Help tooltips</item>
+            <item>1.6.1: Languages</item>
+            <item>1.6.0: Cached Markdown outlived changes</item>
+            <item>1.6.0: Images were Gridbox's lazy-loading placeholder</item>
+        </fix>
+        <addition>
+            <item>1.6.0: Administrator in 8 languages</item>
+        </addition>
+        <change>
+            <item>Nothing to do: settings are kept</item>
+            <item>1.6.7: The Markdown of pages that are not products loses the seller's note, the call and the...</item>
+            <item>1.6.6: Main sections of /llms.txt with real descriptions</item>
+            <item>1.6.6: Descriptions cut after the last whole word</item>
+            <item>1.6.6: Markdown pages: noindex</item>
+            <item>1.6.5: Texts for AI in the language of the site</item>
+            <item>1.6.5: Auto-generated FAQs off by default</item>
+            <item>1.6.5: Price of the products</item>
+            <item>1.6.5: Nothing changes for a site after the update: the generated FAQ stays on where it was on</item>
+            <item>1.6.4: Close goes to the Gridbox panel</item>
+        </change>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.6.8" target="_blank" rel="noopener noreferrer">The full list of changes of 1.6.8 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.6.7</version>
+        <security>
+            <item>1.6.0: /llms.txt could be poisoned through the Host header</item>
+            <item>1.6.0: Forged Host headers in the Markdown cache</item>
+            <item>1.6.0: The cache could be flooded</item>
+            <item>1.6.0: The visit log had no limit</item>
+            <item>1.6.0: Proxy IP header</item>
+            <item>1.6.0: Error details</item>
+            <item>1.6.0: CSRF token in the request body</item>
+            <item>1.6.0: The dashboard widget is shown only to administrators who may manage extensions</item>
+            <item>1.6.0: Markdown responses send X-Content-Type-Options: nosniff</item>
+        </security>
+        <fix>
+            <item>The Link header announces only what it should</item>
+            <item>Markdown of a page that is not a product</item>
+            <item>The type of the front matter is true</item>
+            <item>No menu in the Markdown</item>
+            <item>Changes in /llms.txt</item>
+            <item>1.6.5: Accents, Polish letters and curly quotes in titles</item>
+            <item>1.6.3: Languages</item>
+            <item>1.6.2: Settings file</item>
+            <item>1.6.1: Help tooltips</item>
+            <item>1.6.1: Languages</item>
+            <item>1.6.0: Cached Markdown outlived changes</item>
+            <item>1.6.0: Images were Gridbox's lazy-loading placeholder</item>
+        </fix>
+        <addition>
+            <item>1.6.0: Administrator in 8 languages</item>
+        </addition>
+        <change>
+            <item>The Markdown of pages that are not products loses the seller's note, the call and the...</item>
+            <item>1.6.6: Main sections of /llms.txt with real descriptions</item>
+            <item>1.6.6: Descriptions cut after the last whole word</item>
+            <item>1.6.6: Markdown pages: noindex</item>
+            <item>1.6.5: Texts for AI in the language of the site</item>
+            <item>1.6.5: Auto-generated FAQs off by default</item>
+            <item>1.6.5: Price of the products</item>
+            <item>1.6.5: Nothing changes for a site after the update: the generated FAQ stays on where it was on</item>
+            <item>1.6.4: Close goes to the Gridbox panel</item>
+        </change>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.6.7" target="_blank" rel="noopener noreferrer">The full list of changes of 1.6.7 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.6.6</version>
+        <security>
+            <item>1.6.0: /llms.txt could be poisoned through the Host header</item>
+            <item>1.6.0: Forged Host headers in the Markdown cache</item>
+            <item>1.6.0: The cache could be flooded</item>
+            <item>1.6.0: The visit log had no limit</item>
+            <item>1.6.0: Proxy IP header</item>
+            <item>1.6.0: Error details</item>
+            <item>1.6.0: CSRF token in the request body</item>
+            <item>1.6.0: The dashboard widget is shown only to administrators who may manage extensions</item>
+            <item>1.6.0: Markdown responses send X-Content-Type-Options: nosniff</item>
+        </security>
+        <fix>
+            <item>1.6.5: Accents, Polish letters and curly quotes in titles</item>
+            <item>1.6.3: Languages</item>
+            <item>1.6.2: Settings file</item>
+            <item>1.6.1: Help tooltips</item>
+            <item>1.6.1: Languages</item>
+            <item>1.6.0: Cached Markdown outlived changes</item>
+            <item>1.6.0: Images were Gridbox's lazy-loading placeholder</item>
+        </fix>
+        <addition>
+            <item>1.6.0: Administrator in 8 languages</item>
+        </addition>
+        <change>
+            <item>Main sections of /llms.txt with real descriptions</item>
+            <item>Descriptions cut after the last whole word</item>
+            <item>Markdown pages: noindex</item>
+            <item>1.6.5: Texts for AI in the language of the site</item>
+            <item>1.6.5: Auto-generated FAQs off by default</item>
+            <item>1.6.5: Price of the products</item>
+            <item>1.6.5: Nothing changes for a site after the update: the generated FAQ stays on where it was on</item>
+            <item>1.6.4: Close goes to the Gridbox panel</item>
+        </change>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.6.6" target="_blank" rel="noopener noreferrer">The full list of changes of 1.6.6 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.6.5</version>
+        <security>
+            <item>1.6.0: /llms.txt could be poisoned through the Host header</item>
+            <item>1.6.0: Forged Host headers in the Markdown cache</item>
+            <item>1.6.0: The cache could be flooded</item>
+            <item>1.6.0: The visit log had no limit</item>
+            <item>1.6.0: Proxy IP header</item>
+            <item>1.6.0: Error details</item>
+            <item>1.6.0: CSRF token in the request body</item>
+            <item>1.6.0: The dashboard widget is shown only to administrators who may manage extensions</item>
+            <item>1.6.0: Markdown responses send X-Content-Type-Options: nosniff</item>
+        </security>
+        <fix>
+            <item>Accents, Polish letters and curly quotes in titles</item>
+            <item>1.6.3: Languages</item>
+            <item>1.6.2: Settings file</item>
+            <item>1.6.1: Help tooltips</item>
+            <item>1.6.1: Languages</item>
+            <item>1.6.0: Cached Markdown outlived changes</item>
+            <item>1.6.0: Images were Gridbox's lazy-loading placeholder</item>
+        </fix>
+        <addition>
+            <item>1.6.0: Administrator in 8 languages</item>
+        </addition>
+        <change>
+            <item>Texts for AI in the language of the site</item>
+            <item>Auto-generated FAQs off by default</item>
+            <item>Price of the products</item>
+            <item>Nothing changes for a site after the update: the generated FAQ stays on where it was on</item>
+            <item>1.6.4: Close goes to the Gridbox panel</item>
+        </change>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.6.5" target="_blank" rel="noopener noreferrer">The full list of changes of 1.6.5 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.6.4</version>
+        <security>
+            <item>1.6.0: /llms.txt could be poisoned through the Host header</item>
+            <item>1.6.0: Forged Host headers in the Markdown cache</item>
+            <item>1.6.0: The cache could be flooded</item>
+            <item>1.6.0: The visit log had no limit</item>
+            <item>1.6.0: Proxy IP header</item>
+            <item>1.6.0: Error details</item>
+            <item>1.6.0: CSRF token in the request body</item>
+            <item>1.6.0: The dashboard widget is shown only to administrators who may manage extensions</item>
+            <item>1.6.0: Markdown responses send X-Content-Type-Options: nosniff</item>
+        </security>
+        <fix>
+            <item>1.6.3: Languages</item>
+            <item>1.6.2: Settings file</item>
+            <item>1.6.1: Help tooltips</item>
+            <item>1.6.1: Languages</item>
+            <item>1.6.0: Cached Markdown outlived changes</item>
+            <item>1.6.0: Images were Gridbox's lazy-loading placeholder</item>
+        </fix>
+        <addition>
+            <item>1.6.0: Administrator in 8 languages</item>
+        </addition>
+        <change>
+            <item>Close goes to the Gridbox panel</item>
+        </change>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.6.4" target="_blank" rel="noopener noreferrer">The full list of changes of 1.6.4 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.6.3</version>
+        <security>
+            <item>1.6.0: /llms.txt could be poisoned through the Host header</item>
+            <item>1.6.0: Forged Host headers in the Markdown cache</item>
+            <item>1.6.0: The cache could be flooded</item>
+            <item>1.6.0: The visit log had no limit</item>
+            <item>1.6.0: Proxy IP header</item>
+            <item>1.6.0: Error details</item>
+            <item>1.6.0: CSRF token in the request body</item>
+            <item>1.6.0: The dashboard widget is shown only to administrators who may manage extensions</item>
+            <item>1.6.0: Markdown responses send X-Content-Type-Options: nosniff</item>
+        </security>
+        <fix>
+            <item>Languages</item>
+            <item>1.6.2: Settings file</item>
+            <item>1.6.1: Help tooltips</item>
+            <item>1.6.1: Languages</item>
+            <item>1.6.0: Cached Markdown outlived changes</item>
+            <item>1.6.0: Images were Gridbox's lazy-loading placeholder</item>
+        </fix>
+        <addition>
+            <item>1.6.0: Administrator in 8 languages</item>
+        </addition>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.6.3" target="_blank" rel="noopener noreferrer">The full list of changes of 1.6.3 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.6.2</version>
+        <security>
+            <item>1.6.0: /llms.txt could be poisoned through the Host header</item>
+            <item>1.6.0: Forged Host headers in the Markdown cache</item>
+            <item>1.6.0: The cache could be flooded</item>
+            <item>1.6.0: The visit log had no limit</item>
+            <item>1.6.0: Proxy IP header</item>
+            <item>1.6.0: Error details</item>
+            <item>1.6.0: CSRF token in the request body</item>
+            <item>1.6.0: The dashboard widget is shown only to administrators who may manage extensions</item>
+            <item>1.6.0: Markdown responses send X-Content-Type-Options: nosniff</item>
+        </security>
+        <fix>
+            <item>Settings file</item>
+            <item>1.6.1: Help tooltips</item>
+            <item>1.6.1: Languages</item>
+            <item>1.6.0: Cached Markdown outlived changes</item>
+            <item>1.6.0: Images were Gridbox's lazy-loading placeholder</item>
+        </fix>
+        <addition>
+            <item>1.6.0: Administrator in 8 languages</item>
+        </addition>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.6.2" target="_blank" rel="noopener noreferrer">The full list of changes of 1.6.2 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.6.1</version>
+        <security>
+            <item>1.6.0: /llms.txt could be poisoned through the Host header</item>
+            <item>1.6.0: Forged Host headers in the Markdown cache</item>
+            <item>1.6.0: The cache could be flooded</item>
+            <item>1.6.0: The visit log had no limit</item>
+            <item>1.6.0: Proxy IP header</item>
+            <item>1.6.0: Error details</item>
+            <item>1.6.0: CSRF token in the request body</item>
+            <item>1.6.0: The dashboard widget is shown only to administrators who may manage extensions</item>
+            <item>1.6.0: Markdown responses send X-Content-Type-Options: nosniff</item>
+        </security>
+        <fix>
+            <item>Help tooltips</item>
+            <item>Languages</item>
+            <item>1.6.0: Cached Markdown outlived changes</item>
+            <item>1.6.0: Images were Gridbox's lazy-loading placeholder</item>
+        </fix>
+        <addition>
+            <item>1.6.0: Administrator in 8 languages</item>
+        </addition>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.6.1" target="_blank" rel="noopener noreferrer">The full list of changes of 1.6.1 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.6.0</version>
+        <security>
+            <item>/llms.txt could be poisoned through the Host header</item>
+            <item>Forged Host headers in the Markdown cache</item>
+            <item>The cache could be flooded</item>
+            <item>The visit log had no limit</item>
+            <item>Proxy IP header</item>
+            <item>Error details</item>
+            <item>CSRF token in the request body</item>
+            <item>The dashboard widget is shown only to administrators who may manage extensions</item>
+            <item>Markdown responses send X-Content-Type-Options: nosniff</item>
+        </security>
+        <fix>
+            <item>Cached Markdown outlived changes</item>
+            <item>Images were Gridbox's lazy-loading placeholder</item>
+        </fix>
+        <addition>
+            <item>Administrator in 8 languages</item>
+        </addition>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.6.0" target="_blank" rel="noopener noreferrer">The full list of changes of 1.6.0 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.5.4</version>
+        <fix>
+            <item>Changed and Improved</item>
+            <item>Upgrade Notes</item>
+            <item>1.5.2: Added</item>
+            <item>1.5.2: Changed and Improved</item>
+            <item>1.5.2: Upgrade Notes</item>
+            <item>1.5.1: Added</item>
+            <item>1.5.1: Changed and Improved</item>
+        </fix>
+        <addition>
+            <item>1.5.0: Added</item>
+            <item>1.5.0: Changed and Improved</item>
+        </addition>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.5.4" target="_blank" rel="noopener noreferrer">The full list of changes of 1.5.4 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.5.2</version>
+        <fix>
+            <item>Added</item>
+            <item>Changed and Improved</item>
+            <item>Upgrade Notes</item>
+            <item>1.5.1: Added</item>
+            <item>1.5.1: Changed and Improved</item>
+        </fix>
+        <addition>
+            <item>1.5.0: Added</item>
+            <item>1.5.0: Changed and Improved</item>
+        </addition>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.5.2" target="_blank" rel="noopener noreferrer">The full list of changes of 1.5.2 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.5.1</version>
+        <fix>
+            <item>Added</item>
+            <item>Changed and Improved</item>
+        </fix>
+        <addition>
+            <item>1.5.0: Added</item>
+            <item>1.5.0: Changed and Improved</item>
+        </addition>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.5.1" target="_blank" rel="noopener noreferrer">The full list of changes of 1.5.1 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.5.0</version>
+        <addition>
+            <item>Added</item>
+            <item>Changed and Improved</item>
+        </addition>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.5.0" target="_blank" rel="noopener noreferrer">The full list of changes of 1.5.0 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.4.1</version>
+        <fix>
+            <item>Added</item>
+            <item>Changed and Improved</item>
+        </fix>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.4.1" target="_blank" rel="noopener noreferrer">The full list of changes of 1.4.1 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.3.3</version>
+        <fix>
+            <item>Added</item>
+            <item>Changed and Improved</item>
+            <item>1.3.2: Added</item>
+            <item>1.3.2: Changed and Improved</item>
+            <item>1.3.1: Change update url</item>
+        </fix>
+        <addition>
+            <item>1.3.0: Local AI Bot Visit Analytics (Privacy-First Dashboard)</item>
+            <item>1.3.0: Universal PDF Documentation and Datasheet Prioritization</item>
+            <item>1.3.0: Balbooa Gridbox Tab and Accordion Unrolling</item>
+            <item>1.3.0: Custom Exclude Selectors (No-Code Filtering)</item>
+        </addition>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.3.3" target="_blank" rel="noopener noreferrer">The full list of changes of 1.3.3 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.3.2</version>
+        <fix>
+            <item>Added</item>
+            <item>Changed and Improved</item>
+            <item>1.3.1: Change update url</item>
+        </fix>
+        <addition>
+            <item>1.3.0: Local AI Bot Visit Analytics (Privacy-First Dashboard)</item>
+            <item>1.3.0: Universal PDF Documentation and Datasheet Prioritization</item>
+            <item>1.3.0: Balbooa Gridbox Tab and Accordion Unrolling</item>
+            <item>1.3.0: Custom Exclude Selectors (No-Code Filtering)</item>
+        </addition>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.3.2" target="_blank" rel="noopener noreferrer">The full list of changes of 1.3.2 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.3.1</version>
+        <fix>
+            <item>Change update url</item>
+        </fix>
+        <addition>
+            <item>1.3.0: Local AI Bot Visit Analytics (Privacy-First Dashboard)</item>
+            <item>1.3.0: Universal PDF Documentation and Datasheet Prioritization</item>
+            <item>1.3.0: Balbooa Gridbox Tab and Accordion Unrolling</item>
+            <item>1.3.0: Custom Exclude Selectors (No-Code Filtering)</item>
+        </addition>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.3.1" target="_blank" rel="noopener noreferrer">The full list of changes of 1.3.1 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <version>1.3.0</version>
+        <addition>
+            <item>Local AI Bot Visit Analytics (Privacy-First Dashboard)</item>
+            <item>Universal PDF Documentation and Datasheet Prioritization</item>
+            <item>Balbooa Gridbox Tab and Accordion Unrolling</item>
+            <item>Custom Exclude Selectors (No-Code Filtering)</item>
+        </addition>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.3.0" target="_blank" rel="noopener noreferrer">The full list of changes of 1.3.0 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+</changelogs>
