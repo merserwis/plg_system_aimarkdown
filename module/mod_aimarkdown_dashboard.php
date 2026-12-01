@@ -29,6 +29,7 @@ $query = $db->getQuery(true)
         'COALESCE(SUM(CASE WHEN ' . $db->quoteName('created_at') . ' >= ' . $db->quote(Factory::getDate('-24 hours')->toSql()) . ' THEN 1 ELSE 0 END), 0) AS ' . $db->quoteName('d1'),
         'COUNT(*) AS ' . $db->quoteName('d30'),
         'COALESCE(SUM(' . $db->quoteName('is_cache_hit') . '), 0) AS ' . $db->quoteName('hits'),
+        'COALESCE(SUM(CASE WHEN ' . $db->quoteName('format') . ' = ' . $db->quote('html') . ' THEN 1 ELSE 0 END), 0) AS ' . $db->quoteName('html'),
     ])
     ->from($db->quoteName('#__aimarkdown_logs'))
     ->where($db->quoteName('created_at') . ' >= ' . $db->quote(Factory::getDate('-30 days')->toSql()));
@@ -36,7 +37,9 @@ $counters  = $db->setQuery($query)->loadAssoc() ?: [];
 $visits24h = (int) ($counters['d1'] ?? 0);
 $visits30d = (int) ($counters['d30'] ?? 0);
 $cacheHits = (int) ($counters['hits'] ?? 0);
-$hitRate = $visits30d > 0 ? round(($cacheHits / $visits30d) * 100, 1) : 0;
+// odsłony HTML (od 1.8.0) nie przechodzą przez cache Markdown
+$markdown30d = $visits30d - (int) ($counters['html'] ?? 0);
+$hitRate = $markdown30d > 0 ? round(($cacheHits / $markdown30d) * 100, 1) : 0;
 
 // 4. Ostatni bot
 $query = $db->getQuery(true)

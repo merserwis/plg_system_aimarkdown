@@ -2,6 +2,38 @@
 
 All changes of **AI Markdown for Gridbox**, newest first. Each version is also published as a [GitHub release](https://github.com/merserwis/plg_system_aimarkdown/releases) with its installation package.
 
+## 1.8.0 — 2026-12-01
+
+### 🛠 Fixes
+
+- **Saving in the Gridbox editor empties the Markdown cache.** The editor saves through the site (`editor.gridboxAjaxSave`), not through the administrator, and sends no content events, so an edited price or description stayed in the cached Markdown for up to the cache time. Now a POST to Gridbox on either side empties the cache when its task changes something and the user may edit in Gridbox — when the request has ended, so a page cached while Gridbox was still saving cannot keep the old content. Look-ups of the editor, filters and sorting of the lists (no task, or a `get…`, `check…`, `load…` one) no longer empty it; before, any POST to Gridbox in the administrator did.
+
+- **Joomla's page cache no longer answers a Markdown request with the HTML page.** With *System - Page Cache* on, a request with `Accept: text/markdown` for a page whose HTML was cached got the HTML; the page cache is now skipped for Markdown requests.
+
+### ✨ New
+
+- **Visits of AI bots to the HTML pages are counted** (every request of a known AI bot that does not ask for Markdown, logged before Joomla answers — also feeds and addresses that end in a redirect). Most crawlers (GPTBot, ClaudeBot, PerplexityBot) read the HTML page and never ask for Markdown, so the statistics showed a small part of their visits. Known AI bots are now logged on the HTML pages too (also those served from Joomla's page cache); the dashboard shows how many visits were Markdown and how many HTML, marks HTML visits in the list of recent requests, and counts the cache hit rate over the Markdown answers only. Browsers and unknown clients are not logged on HTML pages.
+- **`.md` addresses** ([llmstxt.org](https://llmstxt.org)): the Markdown version of a page is also at its address with `.md` added — `/products/mi-3107.md`, and `/index.html.md` for the home page or an address ending with `/`. It is the same page and the same cache entry as `?output=markdown`.
+- **Joomla Scheduler task** (new plugin *Task - AI Markdown for Gridbox*, switched on with its first install): the routine *AI Markdown – make /llms.txt again* in *System → Scheduled Tasks* makes the file again on time, also when every page view comes from a cache (the regeneration after the interval runs only on a page view that is not cached). It runs from the site (lazy scheduler, web cron), not from the command line: Joomla builds no links of the site there, so the task ends with a message and leaves the file as it is.
+- **Saving content marks `/llms.txt` to be made again**, at the next page view and at most once an hour, instead of waiting for the interval (up to 30 days): new and renamed pages and products appear in it the same day. A failed attempt keeps the mark.
+
+### ⚡ Performance
+
+- The visit of a bot is written to the database after the Markdown or `/llms.txt` has been sent (PHP-FPM), not before.
+- Errors of the `/llms.txt` generation are written to `administrator/logs/plg_system_aimarkdown.php`; the message pointed to the Joomla log, but Joomla stored nothing for that category.
+
+### 🧹 Other
+
+- The installer refuses databases other than MySQL and MariaDB before anything is installed (the log table and its queries are MySQL only).
+- `update.xml` announces the package (`pkg_aimarkdown`), not the system plugin: Joomla shows the update on the package, which is what it installs.
+- Tests (`tests/run.php`, run inside a Joomla site with Gridbox): content negotiation, prices, bots, `.md` addresses, the Gridbox cache rules and the Markdown of two sample pages.
+
+### ⬆️ Update
+
+- Nothing to do: settings are kept, the log table gets the column `format` (visits before the update count as Markdown).
+- Optional: in *System → Scheduled Tasks* add a task of the type *AI Markdown – make /llms.txt again* (e.g. every day), run by the lazy scheduler or web cron.
+- If you lowered the cache time because edits in the Gridbox editor stayed in the Markdown, you can raise it again.
+
 ## 1.7.1 — 2026-10-30
 
 ### 🛠 Fixes

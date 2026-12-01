@@ -51,6 +51,7 @@ class AnalyticsField extends FormField
             ->select([
                 'COUNT(*) AS ' . $db->quoteName('total'),
                 'COALESCE(SUM(' . $db->quoteName('is_cache_hit') . '), 0) AS ' . $db->quoteName('hits'),
+                'COALESCE(SUM(CASE WHEN ' . $db->quoteName('format') . ' = ' . $db->quote('html') . ' THEN 1 ELSE 0 END), 0) AS ' . $db->quoteName('html'),
                 'COALESCE(SUM(CASE WHEN ' . $db->quoteName('url') . ' LIKE ' . $db->quote('%/llms.txt') . ' THEN 1 ELSE 0 END), 0) AS ' . $db->quoteName('llms'),
             ])
             ->from($db->quoteName('#__aimarkdown_logs'))
@@ -59,6 +60,8 @@ class AnalyticsField extends FormField
 
         $totalVisits     = (int) ($counters['total'] ?? 0);
         $cacheHits       = (int) ($counters['hits'] ?? 0);
+        $htmlVisits      = (int) ($counters['html'] ?? 0);
+        $markdownVisits  = $totalVisits - $htmlVisits;
         $totalLlmsVisits = (int) ($counters['llms'] ?? 0);
 
         if ($totalVisits === 0) {
@@ -68,8 +71,8 @@ class AnalyticsField extends FormField
             </div>';
         }
 
-        // 5. Cache Hit Rate
-        $hitRate = $totalVisits > 0 ? round(($cacheHits / $totalVisits) * 100, 1) : 0;
+        // 5. Cache Hit Rate (of the Markdown answers: HTML pages are not cached by the plugin)
+        $hitRate = $markdownVisits > 0 ? round(($cacheHits / $markdownVisits) * 100, 1) : 0;
 
         // 6. Breakdown by Bot (All requests)
         $query = $db->getQuery(true)
@@ -96,7 +99,7 @@ class AnalyticsField extends FormField
 
         // 8. Recent General Visits
         $query = $db->getQuery(true)
-            ->select(['bot_name', 'url', 'is_cache_hit', 'ip_address', 'created_at'])
+            ->select(['bot_name', 'url', 'is_cache_hit', 'format', 'ip_address', 'created_at'])
             ->from($db->quoteName('#__aimarkdown_logs'))
             ->order($db->quoteName('created_at') . ' DESC')
             ->setLimit($displayLimit);
@@ -148,6 +151,7 @@ class AnalyticsField extends FormField
                     <div class="card bg-body-tertiary border-0 text-center p-3">
                         <div class="text-muted small text-uppercase"><?php echo $t('KPI_VISITS'); ?></div>
                         <div class="fs-2 fw-bold text-primary"><?php echo number_format($totalVisits); ?></div>
+                        <div class="small text-muted"><?php echo htmlspecialchars(Text::sprintf('PLG_SYSTEM_AIMARKDOWN_KPI_FORMATS', number_format($markdownVisits), number_format($htmlVisits)), ENT_QUOTES, 'UTF-8'); ?></div>
                     </div>
                 </div>
                 <div class="col-md-3">
@@ -299,7 +303,9 @@ class AnalyticsField extends FormField
                                         </a>
                                     </td>
                                     <td>
-                                        <?php if ((int) $log['is_cache_hit'] === 1): ?>
+                                        <?php if (($log['format'] ?? '') === 'html'): ?>
+                                            <span class="badge bg-info-subtle text-info-emphasis">HTML</span>
+                                        <?php elseif ((int) $log['is_cache_hit'] === 1): ?>
                                             <span class="badge bg-success-subtle text-success">HIT</span>
                                         <?php else: ?>
                                             <span class="badge bg-secondary-subtle text-secondary">MISS</span>

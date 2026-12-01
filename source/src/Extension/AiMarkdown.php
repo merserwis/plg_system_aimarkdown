@@ -77,12 +77,23 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
             'onContentChangeState' => 'onContentChanged',
             'onContentAfterDelete' => 'onContentChanged',
             'onExtensionAfterSave' => 'onExtensionAfterSave',
+            // Joomla's page cache keys pages by address only: it would answer a Markdown request with HTML
+            'onPageCacheSetCaching' => 'onPageCacheSetCaching',
         ];
     }
 
     public function onAfterInitialise(): void
     {
         $app = $this->getApplication();
+
+        // emptied when the request has ended (also after Gridbox's exit): a page cached while Gridbox
+        // was still saving would keep the old content for the whole cache time
+        if ($this->isGridboxChange()) {
+            register_shutdown_function(function (): void {
+                $this->purgeAllCache();
+                $this->markLlmsStale();
+            });
+        }
 
         // 1. Obsługa zaplecza administratora
         if ($app->isClient('administrator')) {
@@ -102,6 +113,8 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
             return;
         }
 
+        $this->routeMarkdownSuffix();
+
         // 3. Automatyczne generowanie /llms.txt: tylko zaznaczamy, praca odbywa się w onAfterRespond
         if ((bool) $this->params->get('enable_llmstxt', 0)) {
             $this->llmsRegenerationDue = $this->isLlmsRegenerationDue() && $this->isTrustedHost();
@@ -109,6 +122,12 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
 
         // 4. Standard HTML (and HEAD) requests are rendered by Joomla; headers are added in onAfterRender
         if (!$this->isMarkdownRequested()) {
+            // most AI crawlers read the HTML page: their visits are counted too (known bots only, logged
+            // here because a page served from Joomla's page cache never reaches onAfterRender)
+            if (in_array($app->getInput()->getMethod(), ['GET', 'HEAD'], true) && !str_starts_with($this->detectAiBot($app->getInput()->server->getString('HTTP_USER_AGENT', '')), 'Other: ')) {
+                $this->logAiVisit($this->getCleanCanonicalUrl(), 0, 'html');
+            }
+
             return;
         }
 
@@ -122,7 +141,6 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         $cachedMarkdown = $this->getCache($this->getCacheKey($canonicalUrl));
 
         if ($cachedMarkdown !== null) {
-            $this->logAiVisit($canonicalUrl, 1);
             $this->emitMarkdown($canonicalUrl, 'HIT', $cachedMarkdown, 200, true);
         }
     }
@@ -177,10 +195,7 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
             $this->setCache($this->getCacheKey($canonicalUrl), $markdown);
         }
 
-        // 4. Log Cache MISS
-        $this->logAiVisit($canonicalUrl, 0);
-
-        // 5. Send HTTP headers and flush output
+        // 4. Send HTTP headers and the Markdown, then log the visit
         $this->emitMarkdown($canonicalUrl, 'MISS', $markdown, $status, $cacheable);
     }
 
@@ -195,17 +210,78 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
 
         $this->llmsRegenerationDue = false;
 
-        // Release the visitor's connection first (PHP-FPM); skipped in debug mode so the debug console is not cut off
+        $this->finishResponse();
+        $this->generateLlmsTxtFile();
+    }
+
+    /** Releases the visitor's connection (PHP-FPM); skipped in debug mode so the debug console is not cut off. */
+    private function finishResponse(): void
+    {
         if (function_exists('fastcgi_finish_request') && !(\defined('JDEBUG') && JDEBUG)) {
             @fastcgi_finish_request();
         }
-
-        $this->generateLlmsTxtFile();
     }
 
     public function onContentChanged(): void
     {
         $this->purgeAllCache();
+        $this->markLlmsStale();
+    }
+
+    /**
+     * Gridbox saves its pages and products through its own requests, without content events: the
+     * editor through the site (editor.gridboxAjaxSave), the lists through the administrator. A POST to
+     * Gridbox from a user who may edit there changes content, unless its task only reads (look-ups of
+     * the editor, filters and sorting of the lists send no task or a get/check/load… one). A visitor's
+     * POST (ratings, comments, the cart) never does: a stranger must not be able to empty the cache.
+     */
+    private function isGridboxChange(): bool
+    {
+        $app   = $this->getApplication();
+        $input = $app->getInput();
+        if ($input->getCmd('option') !== 'com_gridbox' || $input->getMethod() !== 'POST') {
+            return false;
+        }
+
+        $task   = strtolower($input->getCmd('task', ''));
+        $method = substr((string) strrchr('.' . $task, '.'), 1);
+        if ($method === '' || preg_match('/^(get|check|load|render|fetch|search|export|download|show|display|preview|request|reload)/', $method)) {
+            return false;
+        }
+
+        // no CSRF token is checked: Gridbox sends none with its saves (and the worst is an empty cache)
+        $actor = $app->getIdentity();
+        if (!$actor || $actor->guest) {
+            return false;
+        }
+        foreach (['core.manage', 'core.edit', 'core.edit.own', 'core.create', 'core.edit.state', 'core.delete'] as $action) {
+            if ($actor->authorise($action, 'com_gridbox')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** No page cache for a Markdown request (an .md address, ?output=markdown or Accept: text/markdown). */
+    public function onPageCacheSetCaching($event): void
+    {
+        if (!$this->isMarkdownRequested()) {
+            return;
+        }
+        if (method_exists($event, 'addResult')) {
+            $event->addResult(false);
+        } else {
+            $event->setArgument('result', array_merge((array) $event->getArgument('result', []), [false]));
+        }
+    }
+
+    /** Content changed: /llms.txt is made again at the next regeneration window (at most once an hour). */
+    private function markLlmsStale(): void
+    {
+        if ((bool) $this->params->get('enable_llmstxt', 0) && (is_dir($this->getCacheDir()) || @mkdir($this->getCacheDir(), 0755, true))) {
+            @touch($this->getCacheDir() . '/llms.stale');
+        }
     }
 
     /** Settings saved: the site address is recorded, the cache cleared, a disabled /llms.txt removed. */
@@ -232,15 +308,6 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
     {
         $app   = $this->getApplication();
         $input = $app->getInput();
-
-        // Gridbox saves its pages and products through its own requests (no content events)
-        // (only from a signed-in manager of Gridbox: a stranger's POST must not empty the cache)
-        if ($input->getCmd('option') === 'com_gridbox' && $input->getMethod() === 'POST') {
-            $actor = $app->getIdentity();
-            if ($actor && !$actor->guest && $actor->authorise('core.manage', 'com_gridbox')) {
-                $this->purgeAllCache();
-            }
-        }
 
         $action = $input->getCmd('aimarkdown_action', '');
         if (!in_array($action, ['generate_llmstxt', 'clear_logs', 'settings_export', 'settings_import', 'settings_reset'], true)) {
@@ -409,6 +476,12 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
     private function logError(\Throwable $e): void
     {
         try {
+            // Joomla writes a category only to a logger added for it (administrator/logs/plg_system_aimarkdown.php)
+            static $logger = false;
+            if (!$logger) {
+                Log::addLogger(['text_file' => 'plg_system_aimarkdown.php'], Log::ALL, ['plg_system_aimarkdown']);
+                $logger = true;
+            }
             Log::add(get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine(), Log::ERROR, 'plg_system_aimarkdown');
         } catch (\Throwable $ignored) {
         }
@@ -469,9 +542,6 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
     {
         $app = $this->getApplication();
 
-        // Rejestracja bota odpytującego /llms.txt
-        $this->logAiVisit(rtrim(Uri::root(), '/') . '/llms.txt', 1);
-
         $filePath = $this->getLlmsFilePath();
         if (!is_file($filePath) && $this->isTrustedHost() && $this->isLlmsRegenerationDue()) {
             $this->generateLlmsTxtFile();
@@ -494,7 +564,32 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
             echo $content;
         }
 
+        // the visit is written to the database after the answer has gone out
+        $this->finishResponse();
+        $this->logAiVisit(rtrim(Uri::root(), '/') . '/llms.txt', 1);
+
         $app->close();
+    }
+
+    /**
+     * llmstxt.org: the Markdown version of a page is at its address with ".md" added ("/index.html.md"
+     * for an address that ends with "/"). Such a request is routed as the page itself, asking for Markdown.
+     * The web server serves real .md files before Joomla sees them.
+     */
+    private function routeMarkdownSuffix(): void
+    {
+        $uri  = Uri::getInstance();
+        $path = $uri->getPath();
+        if (strcasecmp(substr($path, -3), '.md') !== 0) {
+            return;
+        }
+
+        $path = substr($path, 0, -3);
+        if (strcasecmp(substr($path, -11), '/index.html') === 0) {
+            $path = substr($path, 0, -10);
+        }
+        $uri->setPath($path === '' ? '/' : $path);
+        $this->getApplication()->getInput()->set('output', 'markdown');
     }
 
     private function isMarkdownRequested(): bool
@@ -682,10 +777,15 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
             echo $markdown;
         }
 
+        // the visit is written to the database after the answer has gone out
+        $this->finishResponse();
+        $this->logAiVisit($canonicalUrl, $cacheStatus === 'HIT' ? 1 : 0);
+
         $app->close();
     }
 
-    private function logAiVisit(string $url, int $isCacheHit): void
+    /** $format: 'md' (a Markdown page or /llms.txt) or 'html' (the HTML page read by a known AI bot). */
+    private function logAiVisit(string $url, int $isCacheHit, string $format = 'md'): void
     {
         if (!(bool) $this->params->get('enable_analytics', 1)) {
             return;
@@ -706,6 +806,7 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
                     $db->quoteName('ip_address'),
                     $db->quoteName('user_agent'),
                     $db->quoteName('is_cache_hit'),
+                    $db->quoteName('format'),
                     $db->quoteName('created_at'),
                 ])
                 ->values(implode(',', [
@@ -714,6 +815,7 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
                     $db->quote($this->getMaskedClientIp()),
                     $db->quote(mb_strcut($userAgent, 0, 500, 'UTF-8')),
                     $isCacheHit ? 1 : 0,
+                    $db->quote($format),
                     $db->quote($now),
                 ]));
             $db->setQuery($query)->execute();
@@ -2304,6 +2406,11 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
      */
     private function isTrustedHost(): bool
     {
+        // never from the command line (Scheduler): Joomla builds no links of the site there, not even
+        // with $live_site or --live-site (Uri::root() and the router throw)
+        if ($this->getApplication()->isClient('cli')) {
+            return false;
+        }
         if (trim((string) $this->getApplication()->get('live_site', '')) !== '') {
             return true;
         }
@@ -2383,13 +2490,37 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         $filePath = $this->getLlmsFilePath();
         $interval = max(3600, (int) $this->params->get('llms_auto_interval', 86400));
 
-        if (is_file($filePath) && (time() - (int) filemtime($filePath)) <= $interval) {
+        // content saved since (llms.stale): made again without waiting for the interval
+        if (is_file($filePath) && (time() - (int) filemtime($filePath)) <= $interval && !is_file($this->getCacheDir() . '/llms.stale')) {
             return false;
         }
 
         $marker = $this->getCacheDir() . '/llms.attempt';
 
         return !is_file($marker) || (time() - (int) filemtime($marker)) >= self::LLMS_RETRY_SECONDS;
+    }
+
+    /**
+     * Run by the routine of the Joomla Scheduler (plugin "Task - AI Markdown for Gridbox"), from a page
+     * view (lazy scheduler) or web cron: the links are built from the request's address, so it works only
+     * where that address is the site's own, and never from the command line (see isTrustedHost()).
+     */
+    public function regenerateLlmsTxtByTask(): array
+    {
+        $this->loadLanguage();
+        if (!(bool) $this->params->get('enable_llmstxt', 0)) {
+            return ['success' => false, 'message' => Text::_('PLG_SYSTEM_AIMARKDOWN_TASK_LLMS_DISABLED')];
+        }
+        if (!$this->isTrustedHost()) {
+            return ['success' => false, 'message' => Text::_('PLG_SYSTEM_AIMARKDOWN_TASK_UNKNOWN_HOST')];
+        }
+
+        $result = $this->generateLlmsTxtFile();
+        if (!empty($result['success'])) {
+            $result['message'] .= ' ' . Text::sprintf('PLG_SYSTEM_AIMARKDOWN_TASK_LINKS', (int) $result['links_count'], (string) $result['size']);
+        }
+
+        return $result;
     }
 
     /**
@@ -2416,6 +2547,8 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         }
 
         @touch($cacheDir . '/llms.attempt');
+        // removed before the build: content saved while it runs marks the file stale again
+        $wasStale = @unlink($cacheDir . '/llms.stale');
 
         // large stores: thousands of routed links; the visitor's connection is not needed any more
         @ignore_user_abort(true);
@@ -2424,12 +2557,12 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         }
 
         try {
-            return $this->buildLlmsTxtFile();
+            $result = $this->buildLlmsTxtFile();
         } catch (\Throwable $e) {
             // details only in the Joomla log (or with debugging on): the message may name tables and paths
             $this->logError($e);
 
-            return ['success' => false, 'message' => Text::sprintf('PLG_SYSTEM_AIMARKDOWN_LLMS_GENERATE_ERROR',
+            $result = ['success' => false, 'message' => Text::sprintf('PLG_SYSTEM_AIMARKDOWN_LLMS_GENERATE_ERROR',
                 defined('JDEBUG') && JDEBUG ? $e->getMessage() : Text::_('PLG_SYSTEM_AIMARKDOWN_SEE_LOG'))];
         } finally {
             if ($lock) {
@@ -2437,6 +2570,13 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
                 fclose($lock);
             }
         }
+
+        // failed: the changed content still waits (tried again after LLMS_RETRY_SECONDS)
+        if ($wasStale && empty($result['success'])) {
+            @touch($cacheDir . '/llms.stale');
+        }
+
+        return $result;
     }
 
     private function buildLlmsTxtFile(): array

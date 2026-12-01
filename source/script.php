@@ -307,12 +307,19 @@ class PlgSystemAimarkdownInstallerScript extends InstallerScript
                 `ip_address` VARCHAR(45) NOT NULL DEFAULT \'\',
                 `user_agent` VARCHAR(512) NOT NULL DEFAULT \'\',
                 `is_cache_hit` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+                `format` VARCHAR(8) NOT NULL DEFAULT \'md\',
                 `created_at` DATETIME NOT NULL,
                 INDEX `idx_created_at` (`created_at`),
                 INDEX `idx_bot_name` (`bot_name`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci';
 
             $db->setQuery($sql)->execute();
+
+            // 1.8.0: visits of AI bots to the HTML pages are logged too ('html'); the rows before are Markdown
+            if (!isset($db->getTableColumns('#__aimarkdown_logs')['format'])) {
+                $db->setQuery('ALTER TABLE ' . $db->quoteName('#__aimarkdown_logs')
+                    . ' ADD ' . $db->quoteName('format') . ' VARCHAR(8) NOT NULL DEFAULT ' . $db->quote('md') . ' AFTER ' . $db->quoteName('is_cache_hit'))->execute();
+            }
         } catch (\Throwable $e) {
             Factory::getApplication()->enqueueMessage(Text::sprintf('PLG_SYSTEM_AIMARKDOWN_INSTALL_LOG_TABLE_FAILED', $e->getMessage()), 'warning');
         }

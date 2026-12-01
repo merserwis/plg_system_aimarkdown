@@ -3,7 +3,7 @@
 [![Joomla Version](https://img.shields.io/badge/Joomla-5.x%20%7C%206.x-blue?style=for-the-badge&logo=joomla)](https://www.joomla.org)
 [![PHP Version](https://img.shields.io/badge/PHP-8.2%20--%208.5%2B-777BB4?style=for-the-badge&logo=php)](https://www.php.net)
 [![Standards](https://img.shields.io/badge/Standards-RFC%208288%20%7C%20llmstxt.org-orange?style=for-the-badge)](https://llmstxt.org)
-[![Version](https://img.shields.io/badge/Release-v1.6.2-brightgreen?style=for-the-badge)](https://github.com/merserwis/plg_system_aimarkdown/releases)
+[![Version](https://img.shields.io/badge/Release-v1.8.0-brightgreen?style=for-the-badge)](https://github.com/merserwis/plg_system_aimarkdown/releases)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green?style=for-the-badge)](https://www.gnu.org/licenses/agpl-3.0.html)
 
 A high-performance, native Joomla 5 and 6 extension suite designed to provide end-to-end **Generative Engine Optimization (GEO)**. It serves clean, machine-readable **Markdown** directly to AI search agents (**SearchGPT, OpenAI GPTBot, Anthropic Claude, Perplexity AI, Google Gemini, Apple Intelligence**) and automatically generates standardized **`/llms.txt`** domain maps.
@@ -22,7 +22,9 @@ Fully tailored for **Balbooa Gridbox** (Store, Blog, Case Studies & Pages), elim
 * **Ultra-Fast Cache Engine (~15ms TTFB):** Intercepts requests on `onAfterInitialise`, bypassing database queries, component routing, and template rendering for cached pages. Automatically invalidates old cache files whenever plugin configuration changes.
 * **Balbooa Gridbox Tab & Accordion Unrolling:** Extracts content from collapsed or hidden tabs (`.ba-item-tabs`, `.tab-pane`) and accordions (`.ba-item-accordion`), converting them into sequential Markdown headings (`###`).
 * **Universal PDF Datasheet Prioritization:** Scans the entire page for `.pdf` links (datasheets, user manuals, certificates), normalizes relative paths to absolute HTTPS URLs, and compiles a clean `## Downloads & Documentation` section.
-* **Embedded AI Analytics Dashboard:** Privacy-first, 100% local database logging in Joomla backend. Tracks 30-day AI visits, Cache Hit Rate, crawler distribution, top visited products, and a dedicated analytics card for `/llms.txt` downloads.
+* **Embedded AI Analytics Dashboard:** Privacy-first, 100% local database logging in Joomla backend. Tracks 30-day AI visits, Cache Hit Rate, crawler distribution, top visited products, and a dedicated analytics card for `/llms.txt` downloads. Since 1.8.0 it also counts the visits of known AI bots to the HTML pages (most crawlers never ask for Markdown), shown apart from the Markdown answers.
+* **`.md` addresses (1.8.0):** the Markdown version of a page is also at its address with `.md` added, as [llmstxt.org](https://llmstxt.org) proposes — `/products/mi-3107.md`, and `/index.html.md` for the home page or any address ending with `/`.
+* **Joomla Scheduler task (1.8.0):** the plugin *Task - AI Markdown for Gridbox* adds the routine *AI Markdown – make /llms.txt again* to *System → Scheduled Tasks*, so `/llms.txt` is made again on time even when every page comes from a cache (run by the lazy scheduler or web cron; not from the command line, where Joomla builds no links of the site). Saving content also marks `/llms.txt` to be made again (at most once an hour).
 * **Joomla Package Suite:** Bundles the System Plugin, the administrator panel (`com_aimarkdown`: control panel with tiles, pages of settings, same look as MerTools and Better Search), and Home Dashboard Widget (`mod_aimarkdown_dashboard`) into a single atomic installer.
 * **Zero Remote Telemetry:** 100% self-hosted, independent, and GDPR/RODO compliant.
 * **6 administrator languages:** English (default), German, Polish, French, Czech and Dutch — plugin settings, the llms.txt panel, the analytics dashboard, the dashboard widget and all messages. The language follows the Joomla administrator language; for other languages the texts are in English. The generated Markdown and `/llms.txt` use the language of the content (see *Texts for AI*), not the administrator's.
@@ -37,6 +39,8 @@ Fully tailored for **Balbooa Gridbox** (Store, Blog, Case Studies & Pages), elim
 Incoming Request
   │
   ├─► Path: /llms.txt ─────────────────────────► Serve /llms.txt + Log AI Download ──► Exit
+  │
+  ├─► Path: /page.md ──────────────────────────► Routed as /page, Markdown requested
   │
   ├─► Method: HEAD (HTML) ─────────────────────► Instant Discovery Headers (~5ms) ────► Exit
   │
@@ -131,11 +135,12 @@ Miernik umożliwia pomiary stacji ładowania pojazdów elektrycznych AC przy uż
 
 ## 🚀 Installation & Suite Structure
 
-1. Download the latest `aimarkdown-1.6.2.zip` from the [Releases](https://github.com/merserwis/plg_system_aimarkdown/releases) section.
+1. Download the latest `aimarkdown-1.8.0.zip` from the [Releases](https://github.com/merserwis/plg_system_aimarkdown/releases) section.
 2. In your Joomla Administrator panel, navigate to:  
    **System → Install → Extensions**.
 3. Upload the package file. The native Joomla package will automatically deploy:
    * **`plg_system_aimarkdown`** (Core negotiation, DOM parsing, caching, and analytics engine).
+   * **`plg_task_aimarkdown`** (a routine of the Joomla Scheduler that makes `/llms.txt` again; switched on with its first install).
    * **`com_aimarkdown`** (the control panel and the pages of settings, under the **Components** menu).
    * **`mod_aimarkdown_dashboard`** (Real-time crawler monitor widget on Joomla's Home Dashboard).
 4. The installer script automatically sets the plugin order to the end of the system queue, enables all extensions, creates database tables, and purges system caches.
@@ -197,6 +202,11 @@ x-markdown-tokens: 842
 ```
 With *Markdown pages: noindex* on, also `X-Robots-Tag: noindex`.
 
+Or the `.md` address of the same page:
+```bash
+curl -I https://www.example.com/your-product.md
+```
+
 ### 2. Verify `/llms.txt` Generation
 ```bash
 curl -I https://www.example.com/llms.txt
@@ -227,7 +237,7 @@ Link: <https://www.example.com/?output=markdown>; rel="alternate"; type="text/ma
 * **Real IP behind a proxy (opt-in):** with *Trust Proxy IP Headers* on, bot IPs come from `CF-Connecting-IP` or the entry of `X-Forwarded-For` added by your own proxy (the rightmost one); otherwise `REMOTE_ADDR`. IPs are anonymised.
 * **Host-header safe (1.6.0):** cached Markdown stores the site address as a placeholder and the cache key has no host, so a forged `Host` header neither gets its own entry nor reaches other visitors. A `/llms.txt` regeneration started by a visitor runs only on the site's own address (`$live_site`, or the address recorded when an administrator saves the settings or generates the file).
 * **Bounded resources (1.6.0):** only known query parameters (pagination, filters, Joomla and Gridbox routing; more in *Extra query parameters*) are part of the canonical URL and the cache key, so `utm_*` or random parameters cannot fill the cache. At most 20,000 cached files and 200,000 log rows.
-* **Fresh after changes (1.6.0):** saving or (un)publishing content, saving in Gridbox and saving the plugin settings clear the Markdown cache. Switching `/llms.txt` off (or uninstalling) removes the file.
+* **Fresh after changes (1.6.0):** saving or (un)publishing content, saving in Gridbox (in the administrator and, since 1.8.0, in the Gridbox editor, which saves through the site) and saving the plugin settings clear the Markdown cache. Switching `/llms.txt` off (or uninstalling) removes the file.
 * **Dynamic Cache Invalidation:** The cache key embeds a hash signature of active plugin settings (`$configSignature`), ensuring instant regeneration upon saving options.
 * **Cache Poisoning Defense:** Emits `Vary: Accept` without replacing upstream compression headers (`Vary: Accept-Encoding`).
 * **CSRF & Permission Protection:** Log truncation and `/llms.txt` generation require `POST`, a Joomla session token (sent in the request body) and `core.edit` on plugins. Error details go to the Joomla log (category `plg_system_aimarkdown`), shown only with Debug System on. The dashboard widget needs `core.manage` on plugins.
@@ -245,6 +255,7 @@ The full history of every version is in **[CHANGELOG.md](CHANGELOG.md)**.
 
 * **Joomla:** 5.0 - 6.x (Full native Dependency Injection & Service Provider architecture)
 * **PHP:** 8.2 - 8.5+ (Strict mode, typed methods)
+* **Database:** MySQL or MariaDB (the installer refuses other databases since 1.8.0)
 * **Supported Extensions:** Balbooa Gridbox 2.x (Store, Blog, Case Studies, Custom Fields), Native Joomla Content (`com_content`)
 
 ---
