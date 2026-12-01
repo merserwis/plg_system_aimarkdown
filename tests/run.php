@@ -1,10 +1,9 @@
 <?php
 /**
  * Tests of AI Markdown for Gridbox, run inside a Joomla 5/6 site with Gridbox (the code of this repository,
- * not the installed copy):
- *   docker cp tests <container>:/tmp/aimd-tests && docker cp source <container>:/tmp/aimd-tests/source
- *   docker exec -w /var/www/html -u www-data <container> php /tmp/aimd-tests/run.php [--update]
- * (as the web server's user, like the site). Nothing of the site is changed.
+ * not the installed copy): tools/test.sh [container] [--update]
+ * (it copies tests/ and source/ into the container anew each time and runs this file as www-data,
+ * like the site). Nothing of the site is changed.
  * --update writes the expected Markdown of the fixtures again (check the diff before committing it).
  */
 const _JEXEC = 1;
