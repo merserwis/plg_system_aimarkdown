@@ -2,7 +2,7 @@
 <extension type="package" version="6.0" method="upgrade">
     <name>AI Markdown for Gridbox Package</name>
     <packagename>aimarkdown</packagename>
-    <version>1.8.1</version>
+    <version>2.0.0</version>
     <creationDate>2026-10-15</creationDate>
     <author>Merserwis</author>
     <authorEmail>a.blazewicz@merserwis.pl</authorEmail>

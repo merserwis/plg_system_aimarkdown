@@ -2,7 +2,7 @@
 
 All changes of **AI Markdown for Gridbox**, newest first. Each version is also published as a [GitHub release](https://github.com/merserwis/plg_system_aimarkdown/releases) with its installation package.
 
-## 1.8.1 — 2026-12-09
+## 2.0.0 — 2026-12-09
 
 ### 🛠 Fixes
 
