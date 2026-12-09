@@ -2,6 +2,27 @@
 <updates>
     <update>
         <name>AI Markdown for Gridbox</name>
+        <description>AI Markdown for Gridbox 1.8.1: works with Gridbox 3 (photos of slideshows and galleries, product variants, the toggles of the post intro), keeping Gridbox 2; the price, SKU and stock of a product without JSON-LD are read from Add to Cart (the current price of a sale, a price of 0 is no price); Show Tags and Show Custom Fields work again; /llms.txt links by page alias use the real alias. All changes: https://github.com/merserwis/plg_system_aimarkdown/blob/main/CHANGELOG.md</description>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
+        <client>0</client>
+        <version>1.8.1</version>
+        <changelogurl>https://raw.githubusercontent.com/merserwis/plg_system_aimarkdown/main/changelog.xml</changelogurl>
+        <downloads>
+            <downloadurl type="full" format="zip">https://github.com/merserwis/plg_system_aimarkdown/releases/download/v1.8.1/aimarkdown-1.8.1.zip</downloadurl>
+        </downloads>
+        <sha256>44e96c07ac7ae61121cfc9762b80de4a9e5f5758f8677dd2938a187c109870e5</sha256>
+        <infourl title="Extension Homepage &amp; Documentation">https://github.com/merserwis/plg_system_aimarkdown/</infourl>
+        <tags>
+            <tag>stable</tag>
+        </tags>
+        <maintainer>Merserwis</maintainer>
+        <maintainerurl>https://github.com/merserwis/plg_system_aimarkdown/</maintainerurl>
+        <targetplatform name="joomla" version="(5|6)\..*"/>
+        <php_minimum>8.2.0</php_minimum>
+    </update>
+    <update>
+        <name>AI Markdown for Gridbox</name>
         <description>AI Markdown for Gridbox 1.8.0: saving in the Gridbox editor empties the Markdown cache; visits of AI bots to the HTML pages are counted; .md addresses (llmstxt.org); a Joomla Scheduler task that makes /llms.txt again, and saving content marks it to be made again; Joomla's page cache no longer answers a Markdown request with HTML. All changes: https://github.com/merserwis/plg_system_aimarkdown/blob/main/CHANGELOG.md</description>
         <element>pkg_aimarkdown</element>
         <type>package</type>

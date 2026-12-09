@@ -3,6 +3,41 @@
     <changelog>
         <element>pkg_aimarkdown</element>
         <type>package</type>
+        <version>1.8.1</version>
+        <fix>
+            <item>Gridbox 3: the photos of a product gallery stay in the Markdown</item>
+            <item>Gridbox 3: Show Category, Show Author and Show Date work again</item>
+            <item>Gridbox 3: the variants of a product are a list again</item>
+            <item>Show Category, Show Author, Show Date and Show Tags also cover the post or product...</item>
+            <item>Show Custom Fields switched off leaves out the Field and Field Group elements of Gridbox</item>
+            <item>The price, code and stock of a product without them in its structured data (JSON-LD)...</item>
+            <item>/llms.txt with the Gridbox address mode "alias" links pages by their alias</item>
+            <item>1.8.0: Saving in the Gridbox editor empties the Markdown cache</item>
+            <item>1.8.0: Joomla's page cache no longer answers a Markdown request with the HTML page</item>
+        </fix>
+        <addition>
+            <item>1.8.0: Visits of AI bots to the HTML pages are counted</item>
+            <item>1.8.0: .md addresses</item>
+            <item>1.8.0: Joomla Scheduler task</item>
+            <item>1.8.0: Saving content marks /llms.txt to be made again</item>
+        </addition>
+        <change>
+            <item>Tests: product pages in the markup of Gridbox 2 and 3 (also without JSON-LD), a...</item>
+            <item>1.8.0: The visit of a bot is written to the database after the Markdown or /llms.txt has been...</item>
+            <item>1.8.0: Errors of the /llms.txt generation are written to...</item>
+            <item>1.8.0: The installer refuses databases other than MySQL and MariaDB before anything is...</item>
+            <item>1.8.0: Update.xml announces the package (pkg_aimarkdown), not the system plugin: Joomla shows...</item>
+            <item>1.8.0: Tests (tests/run.php, run inside a Joomla site with Gridbox): content negotiation...</item>
+            <item>1.8.0: Nothing to do: settings are kept, the log table gets the column format (visits before...</item>
+        </change>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v1.8.1" target="_blank" rel="noopener noreferrer">The full list of changes of 1.8.1 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
         <version>1.8.0</version>
         <fix>
             <item>Saving in the Gridbox editor empties the Markdown cache</item>

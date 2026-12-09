@@ -256,7 +256,7 @@ The full history of every version is in **[CHANGELOG.md](CHANGELOG.md)**.
 * **Joomla:** 5.0 - 6.x (Full native Dependency Injection & Service Provider architecture)
 * **PHP:** 8.2 - 8.5+ (Strict mode, typed methods)
 * **Database:** MySQL or MariaDB (the installer refuses other databases since 1.8.0)
-* **Supported Extensions:** Balbooa Gridbox 2.x (Store, Blog, Case Studies, Custom Fields), Native Joomla Content (`com_content`)
+* **Supported Extensions:** Balbooa Gridbox 2.x and 3.x (Store, Blog, Case Studies, Custom Fields), Native Joomla Content (`com_content`)
 
 ---
 

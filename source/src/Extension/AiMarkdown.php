@@ -230,7 +230,7 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
 
     /**
      * Gridbox saves its pages and products through its own requests, without content events: the
-     * editor through the site (editor.gridboxAjaxSave), the lists through the administrator. A POST to
+     * editor through the site (editor.saveGridbox in Gridbox 2 and 3), the lists through the administrator. A POST to
      * Gridbox from a user who may edit there changes content, unless its task only reads (look-ups of
      * the editor, filters and sorting of the lists send no task or a get/check/load… one). A visitor's
      * POST (ratings, comments, the cart) never does: a stranger must not be able to empty the cache.
@@ -1199,7 +1199,9 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
             '//*[contains(@class, "ba-cart-modal")]',
             '//*[contains(@class, "com-baforms-wrapper")]',
             '//*[contains(@class, "cookie")]',
-            '//*[contains(@class, "modal")]',
+            // Gridbox 3 names content "modal" too: a slideshow with a lightbox (ba-carousel-modal) and the
+            // lightbox / overlay section (ba-modal-backdrop, in Gridbox 2 ba-lightbox-backdrop) are kept as in Gridbox 2
+            '//*[contains(@class, "modal")][not(contains(@class, "ba-carousel-modal") or contains(@class, "ba-modal-backdrop"))]',
         ];
 
         if ($customFaqFound) {
@@ -1218,10 +1220,14 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
             }
         }
 
-        // 6. Balbooa Gridbox optional toggles
+        // 6. Balbooa Gridbox optional toggles. The intro of a post or product: intro-post-* in Gridbox 2,
+        // ba-content-* in Gridbox 3 (also the cards of lists), matched as whole class names
+        // (ba-content-category-wrapper and intro-post-info-wrapper are other elements)
         if (!$this->params->get('show_category', 1)) {
             $trash[] = '//*[contains(@class, "ba-item-tags-and-pd-category")]//*[contains(@class, "category")]';
             $trash[] = '//*[contains(@class, "ba-blog-post-category")]';
+            $trash[] = '//*[contains(concat(" ", normalize-space(@class), " "), " ba-content-category ")]';
+            $trash[] = '//*[contains(concat(" ", normalize-space(@class), " "), " intro-post-category ")]';
             $trash[] = '//*[contains(@class, "ba-item-category")]';
             $trash[] = '//*[contains(@class, "ba-item-breadcrumb")]';
         }
@@ -1229,17 +1235,22 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         if (!$this->params->get('show_tags', 0)) {
             $trash[] = '//*[contains(@class, "ba-item-tags")]';
             $trash[] = '//*[contains(@class, "ba-blog-post-tags")]';
+            $trash[] = '//*[contains(@class, "ba-item-post-tags")]';
         }
 
         if (!$this->params->get('show_author', 1)) {
             $trash[] = '//*[contains(@class, "ba-item-post-author")]';
             $trash[] = '//*[contains(@class, "ba-blog-post-author")]';
             $trash[] = '//*[contains(@class, "ba-author")]';
+            $trash[] = '//*[contains(concat(" ", normalize-space(@class), " "), " ba-content-author ")]';
+            $trash[] = '//*[contains(concat(" ", normalize-space(@class), " "), " intro-post-author ")]';
         }
 
         if (!$this->params->get('show_date', 1)) {
             $trash[] = '//*[contains(@class, "ba-item-post-date")]';
             $trash[] = '//*[contains(@class, "ba-blog-post-date")]';
+            $trash[] = '//*[contains(concat(" ", normalize-space(@class), " "), " ba-content-date ")]';
+            $trash[] = '//*[contains(concat(" ", normalize-space(@class), " "), " intro-post-date ")]';
             $trash[] = '//time';
         }
 
@@ -1251,6 +1262,9 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         if (!$this->params->get('show_custom_fields', 1)) {
             $trash[] = '//*[contains(@class, "ba-item-product-fields")]';
             $trash[] = '//*[contains(@class, "ba-custom-fields")]';
+            // the Field and Field Group elements (ba-item-field-slideshow, -video... are other elements)
+            $trash[] = '//*[contains(concat(" ", normalize-space(@class), " "), " ba-item-field ")]';
+            $trash[] = '//*[contains(concat(" ", normalize-space(@class), " "), " ba-item-field-group ")]';
         }
 
         foreach ($trash as $query) {
@@ -1937,17 +1951,20 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
 
         if ($meta['price'] === '') {
             $priceNode = $xpath->query('//*[contains(@class, "ba-item-product-price")]|//*[contains(@class, "ba-product-price")]')->item(0);
-            if ($priceNode) {
-                $priceText = trim(preg_replace('/\s+/u', ' ', $priceNode->textContent));
-                if ($priceText !== '') {
-                    $meta['price']      = $priceText;
-                    $meta['is_product'] = true;
-                }
+            $priceText = $this->cartPriceText($xpath);
+            // a price of 0 (on request) or a currency without an amount is no price
+            if (($this->parsePriceNumber($priceText) ?? 0) <= 0) {
+                $priceText = $priceNode ? trim(preg_replace('/\s+/u', ' ', $priceNode->textContent)) : '';
+            }
+            if ($priceText !== '') {
+                $meta['price']      = $priceText;
+                $meta['is_product'] = true;
             }
         }
 
         if ($meta['sku'] === '') {
-            $skuNode = $xpath->query('//*[contains(@class, "ba-item-product-sku")]|//*[contains(@class, "ba-sku-value")]')->item(0);
+            $skuNode = $xpath->query('//*[contains(@class, "ba-item-product-sku")]|//*[contains(@class, "ba-sku-value")]'
+                . '|//*[contains(concat(" ", normalize-space(@class), " "), " ba-add-to-cart-sku ")]//*[contains(@class, "ba-add-to-cart-row-value")]')->item(0);
             if ($skuNode) {
                 $skuText = trim(preg_replace('/\s+/u', ' ', $skuNode->textContent));
                 if ($skuText !== '') {
@@ -1965,7 +1982,8 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         }
 
         if ($meta['availability'] === '') {
-            $stockNode = $xpath->query('//*[contains(@class, "ba-item-product-stock")]|//*[contains(@class, "ba-stock-value")]')->item(0);
+            $stockNode = $xpath->query('//*[contains(@class, "ba-item-product-stock")]|//*[contains(@class, "ba-stock-value")]'
+                . '|//*[contains(concat(" ", normalize-space(@class), " "), " ba-add-to-cart-stock ")]//*[contains(@class, "ba-add-to-cart-row-value")]')->item(0);
             if ($stockNode) {
                 $stockText = trim(preg_replace('/\s+/u', ' ', $stockNode->textContent));
                 if ($stockText !== '') {
@@ -2040,6 +2058,29 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
     }
 
     /**
+     * The price in the Add to Cart element of Gridbox, without the old (crossed-out) price of a sale:
+     * Gridbox 3 shows that one next to it (ba-add-to-cart-price-sale), Gridbox 2 inside it, as the
+     * ba-add-to-cart-price-wrapper after the sale price (ba-add-to-cart-sale-price-wrapper).
+     */
+    private function cartPriceText(\DOMXPath $xpath): string
+    {
+        $old = 'ancestor::*[contains(concat(" ", normalize-space(@class), " "), " ba-add-to-cart-price-wrapper ")]'
+            . '[preceding-sibling::*[contains(@class, "ba-add-to-cart-sale-price-wrapper")]]';
+        foreach ($xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " ba-add-to-cart-price ")][not(ancestor::template)]') ?: [] as $node) {
+            $text = '';
+            foreach ($xpath->query('.//text()[not(' . $old . ')]', $node) ?: [] as $part) {
+                $text .= ' ' . $part->nodeValue;
+            }
+            $text = trim(preg_replace('/\s+/u', ' ', $text));
+            if ($text !== '') {
+                return $text;
+            }
+        }
+
+        return '';
+    }
+
+    /**
      * Parse and anchor B2B pricing (explicit Netto, Brutto and VAT separation).
      */
     private function parseB2bPricing(array &$meta, \DOMXPath $xpath): void
@@ -2049,6 +2090,7 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         foreach ($priceNodes ?: [] as $node) {
             $priceText .= ' ' . $node->textContent;
         }
+        $priceText .= ' ' . $this->cartPriceText($xpath);
 
         // Normalise non-breaking/thin spaces (Gridbox formats prices with &nbsp;) before matching
         $priceText = str_replace(["\u{00A0}", "\u{202F}", "\u{2009}"], ' ', $priceText);
@@ -2257,8 +2299,16 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
                     return "\n" . $position . '. ' . $inner;
                 }
                 return "\n* " . $inner;
+            case 'option':
+                // Gridbox 3 shows the variants of a product as a <select> (Gridbox 2 as a list); its empty
+                // choice ("Select") is a prompt, not a variant
+                if ($inner === '' || ($node->hasAttribute('value') && trim($node->getAttribute('value')) === '')) {
+                    return '';
+                }
+                return "\n* " . $inner;
             case 'ul':
             case 'ol':
+            case 'select':
                 return "\n\n" . $inner . "\n\n";
             case 'br':
                 return "\n";
@@ -2732,7 +2782,7 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         if (in_array($db->replacePrefix('#__gridbox_pages'), $tables, true)) {
             $pageColumns  = $db->getTableColumns('#__gridbox_pages');
             $selectFields = ['p.id', 'p.title'];
-            foreach (['alias', 'app_id', 'intro_text', 'meta_description'] as $column) {
+            foreach (['page_alias', 'app_id', 'intro_text', 'meta_description'] as $column) {
                 if (isset($pageColumns[$column])) {
                     $selectFields[] = 'p.' . $column;
                 }
@@ -2824,7 +2874,7 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
                         );
                     }
                     if ($url === '') {
-                        $slug = !empty($p['alias']) ? $p['alias'] : OutputFilter::stringURLSafe($p['title']);
+                        $slug = !empty($p['page_alias']) ? $p['page_alias'] : OutputFilter::stringURLSafe($p['title']);
                         $url  = $rootUri . '/' . $slug;
                     }
 

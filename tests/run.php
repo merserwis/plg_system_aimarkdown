@@ -95,11 +95,11 @@ foreach ($db->setQuery('SELECT id FROM #__users WHERE block = 0 ORDER BY id')->l
     }
 }
 foreach ([
-    ['guest saves', 0, 'POST', 'editor.gridboxAjaxSave', true],
+    ['guest saves', 0, 'POST', 'editor.saveGridbox', true],
     ['editor looks up', $superUser, 'POST', 'editor.getItems', true],
     ['list filter without task', $superUser, 'POST', '', true],
-    ['editor saves by GET', $superUser, 'GET', 'editor.gridboxAjaxSave', true],
-    ['editor saves', $superUser, 'POST', 'editor.gridboxAjaxSave', false],
+    ['editor saves by GET', $superUser, 'GET', 'editor.saveGridbox', true],
+    ['editor saves', $superUser, 'POST', 'editor.saveGridbox', false],
     ['administrator publishes', $superUser, 'POST', 'pages.publish', false],
 ] as [$name, $userId, $method, $task, $kept]) {
     $app->getInput()->server->set('REQUEST_METHOD', $method);
@@ -134,6 +134,38 @@ foreach (glob(__DIR__ . '/fixtures/*.html') as $fixture) {
     }
     $check('markdown of ' . basename($fixture), $markdown . "\n", is_file($expected) ? file_get_contents($expected) : '(missing: run with --update)');
 }
+
+// the category, date and author of a post or product (Gridbox 2: intro-post-*, Gridbox 3: ba-content-*)
+// and the custom fields are left out when switched off; the rest of the page stays
+foreach ([
+    'gridbox 3' => ['product-v3', 'Kamera termowizyjna do diagnostyki', ['show_category' => 'Kamery termowizyjne', 'show_date' => '12 maja 2025', 'show_author' => 'Jan Nowak']],
+    'gridbox 2' => ['product-v2', 'Tester akumulatorów do 60 V', ['show_category' => 'Testery baterii', 'show_date' => '2 wrzesień 2019', 'show_author' => 'Jan Nowak',
+        'show_custom_fields' => 'Hioki E.E. Corporation']],
+] as $version => [$fixture, $kept, $settings]) {
+    $html = file_get_contents(__DIR__ . "/fixtures/$fixture.html");
+    foreach ($settings as $setting => $text) {
+        $plugin->params->set($setting, 0);
+        $markdown = $call('convertToMarkdown', $html, "https://www.example.com/$fixture");
+        $plugin->params->set($setting, 1);
+        $check("$version: $setting off", [str_contains($markdown, $text), str_contains($markdown, $kept)], [false, true]);
+    }
+}
+
+// the price in Gridbox's Add to Cart, without the crossed-out old price of a sale
+foreach ([
+    'gridbox 2 sale' => ['<div class="ba-add-to-cart-price"><span class="ba-add-to-cart-sale-price-wrapper"><span>zł</span> <span>1 386</span></span>'
+        . '<span class="ba-add-to-cart-price-wrapper"><span>zł</span> <span>1 459</span></span></div>', 'zł 1 386'],
+    'gridbox 3 sale' => ['<div class="ba-add-to-cart-price-wrapper"><div class="ba-add-to-cart-price-sale">1 459 zł</div><div class="ba-add-to-cart-price">1 386 zł</div></div>', '1 386 zł'],
+    'template skipped' => ['<template><div class="ba-add-to-cart-price">0 zł</div></template><div class="ba-add-to-cart-price">9 639 zł</div>', '9 639 zł'],
+] as $name => [$html, $expected]) {
+    $dom = new DOMDocument();
+    @$dom->loadHTML('<html><head><meta charset="utf-8"></head><body>' . $html . '</body></html>');
+    $check("cart price: $name", $call('cartPriceText', new DOMXPath($dom)), $expected);
+}
+// a price of 0 (on request) is no price of the product
+$markdown = $call('convertToMarkdown', '<html><body><div class="ba-gridbox-page"><h1>X</h1><div class="ba-item-add-to-cart"><div class="ba-add-to-cart-sku">'
+    . '<div class="ba-add-to-cart-row-value">X-1</div></div><div class="ba-add-to-cart-price">0 zł netto</div></div></div></body></html>', 'https://www.example.com/x');
+$check('cart price 0 is no price', [str_contains($markdown, 'sku: "X-1"'), str_contains($markdown, 'price')], [true, false]);
 
 echo $failed ? "\n$failed failed\n" : "\nall passed\n";
 exit($failed ? 1 : 0);

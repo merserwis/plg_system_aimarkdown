@@ -2,7 +2,7 @@
 <extension type="package" version="6.0" method="upgrade">
     <name>AI Markdown for Gridbox Package</name>
     <packagename>aimarkdown</packagename>
-    <version>1.8.0</version>
+    <version>1.8.1</version>
     <creationDate>2026-10-15</creationDate>
     <author>Merserwis</author>
     <authorEmail>a.blazewicz@merserwis.pl</authorEmail>
@@ -17,6 +17,7 @@
         <file type="module" id="mod_aimarkdown_dashboard" client="administrator">mod_aimarkdown_dashboard.zip</file>
     </files>
     <scriptfile>pkg_script.php</scriptfile>
+    <changelogurl>https://raw.githubusercontent.com/merserwis/plg_system_aimarkdown/main/changelog.xml</changelogurl>
     <updateservers>
         <server type="extension" priority="1" name="AI Markdown for Gridbox Updates">
             https://raw.githubusercontent.com/merserwis/plg_system_aimarkdown/refs/heads/main/update.xml

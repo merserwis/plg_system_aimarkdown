@@ -2,6 +2,23 @@
 
 All changes of **AI Markdown for Gridbox**, newest first. Each version is also published as a [GitHub release](https://github.com/merserwis/plg_system_aimarkdown/releases) with its installation package.
 
+## 1.8.1 — 2026-12-09
+
+### 🛠 Fixes
+
+- **Gridbox 3: the photos of a product gallery stay in the Markdown.** Gridbox 3 marks a slideshow or carousel with a lightbox `ba-carousel-modal`, and the lightbox and overlay sections `ba-modal-backdrop` (in Gridbox 2 `ba-lightbox-backdrop`); the rule that removes modal windows removed them with all their content. They are kept, as in Gridbox 2. On a copy of a real shop (142 pages) the Markdown under Gridbox 3 lost 255 images on 80 pages; now it has the text and the frontmatter of Gridbox 2, and the same photos.
+- **Gridbox 3: Show Category, Show Author and Show Date work again.** Gridbox 3 shows the category, the author and the date of a post or product (its intro and the cards of lists) as `ba-content-category`, `ba-content-author`, `ba-content-date`; switched off, these are left out too.
+- **Gridbox 3: the variants of a product are a list again.** Gridbox 3 shows them as a drop-down list (`<select>`), which ran into one line ("Select M11W M20W"); each variant is now an item of a list, without the prompt "Select", as in Gridbox 2.
+
+- **Show Category, Show Author, Show Date and Show Tags also cover the post or product itself (Gridbox 2).** They left out these data only on the cards of lists; the intro of a post or product (`intro-post-category`, `intro-post-author`, `intro-post-date`) and the Post Tags element (`ba-item-post-tags`) stayed. With Show Tags off (the default) the tags of posts are no longer in the Markdown.
+- **Show Custom Fields switched off leaves out the Field and Field Group elements of Gridbox**; before, it looked for classes Gridbox does not have and removed nothing.
+- **The price, code and stock of a product without them in its structured data (JSON-LD) are read from Gridbox's Add to Cart element** — the price of a sale, not the crossed-out old one; a price of 0 (on request) is no price. The classes the plugin looked for are not used by Gridbox.
+- **/llms.txt with the Gridbox address mode "alias" links pages by their alias.** The plugin read a column `alias`, which Gridbox's pages do not have (`page_alias`), and made the address from the title instead.
+
+### 🧹 Changes
+
+- Tests: product pages in the markup of Gridbox 2 and 3 (also without JSON-LD), a Gridbox 2 slideshow with a lightbox, the settings above and the price of a sale; the editor save is named as Gridbox sends it (`editor.saveGridbox`, the same in Gridbox 2 and 3). Apart from the settings above, the Markdown of Gridbox 2 pages does not change.
+
 ## 1.8.0 — 2026-12-01
 
 ### 🛠 Fixes
