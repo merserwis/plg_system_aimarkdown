@@ -1,0 +1,4 @@
+# The generated /llms.txt and what the plugin knows about it: served by the plugin, not from here
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>

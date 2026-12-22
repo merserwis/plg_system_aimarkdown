@@ -13,4 +13,5 @@ docker exec "$C" mkdir -p "$D/source"
 docker cp tests/. "$C:$D"
 docker cp source/. "$C:$D/source"
 docker exec "$C" chown -R www-data "$D"
+docker exec -w /var/www/html -u www-data "$C" php "$D/llms.php"
 docker exec -w /var/www/html -u www-data "$C" php "$D/run.php" ${2:+"$2"}

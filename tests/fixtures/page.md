@@ -6,7 +6,7 @@ url: "https://www.example.com/page"
 
 # Kontakt
 
-Zadzwoń: [22 831 25 08](tel:+48228312508) .
+Zadzwoń: [22 831 25 08](tel:+48228312508).
 
 ## Godziny
 

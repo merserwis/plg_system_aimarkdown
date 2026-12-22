@@ -84,8 +84,32 @@ class PlgSystemAimarkdownInstallerScript extends InstallerScript
             $this->setPluginPosition();
         }
 
+        $this->moveLlmsState();
         $this->clearCaches();
         $this->recordSiteBase();
+    }
+
+    /** Until 2.0.0 the state of /llms.txt was in the cache folder, which "Clear Cache" of Joomla deletes. */
+    private function moveLlmsState(): void
+    {
+        $dir = JPATH_PLUGINS . '/system/aimarkdown/state';
+        if (!is_dir($dir)) {
+            return;
+        }
+        foreach (['llms.owner', 'llms.attempt', 'llms.base', 'llms.stale', 'llms.original.txt'] as $name) {
+            $old = JPATH_CACHE . '/plg_system_aimarkdown/' . $name;
+            if (is_file($old) && !is_file($dir . '/' . $name)) {
+                @rename($old, $dir . '/' . $name);
+            }
+        }
+    }
+
+    /** The folder of the state of /llms.txt (as AiMarkdown::llmsDir()). */
+    private function llmsDir(): string
+    {
+        $dir = JPATH_PLUGINS . '/system/aimarkdown/state';
+
+        return is_dir($dir) && is_writable($dir) ? $dir : JPATH_CACHE . '/plg_system_aimarkdown';
     }
 
     /** The site address for /llms.txt generations started by visitors (see AiMarkdown::isTrustedHost). */
@@ -96,7 +120,7 @@ class PlgSystemAimarkdownInstallerScript extends InstallerScript
             if (!Factory::getApplication()->isClient('administrator')) {
                 return;
             }
-            $dir = JPATH_CACHE . '/plg_system_aimarkdown';
+            $dir = $this->llmsDir();
             if (is_dir($dir) || @mkdir($dir, 0755, true) || is_dir($dir)) {
                 @file_put_contents($dir . '/llms.base', rtrim(\Joomla\CMS\Uri\Uri::root(), '/'));
             }
@@ -112,21 +136,25 @@ class PlgSystemAimarkdownInstallerScript extends InstallerScript
         } catch (\Throwable $e) {
         }
 
-        // /llms.txt made by this plugin is served by the web server directly: it goes with the plugin
-        // (a file kept by hand, or changed after the plugin wrote it, stays)
-        $dir = JPATH_CACHE . '/plg_system_aimarkdown';
-        if (is_file(JPATH_ROOT . '/llms.txt')) {
-            $own = is_file($dir . '/llms.owner')
-                ? hash_equals(trim((string) @file_get_contents($dir . '/llms.owner')), (string) @hash_file('sha256', JPATH_ROOT . '/llms.txt'))
-                : is_file($dir . '/llms.attempt');
-            if ($own) {
-                @unlink(JPATH_ROOT . '/llms.txt');
-                // the file that was there before the plugin's first generation comes back
-                if (is_file($dir . '/llms.original.txt')) {
-                    @copy($dir . '/llms.original.txt', JPATH_ROOT . '/llms.txt');
-                }
+        // /llms.txt made by this plugin goes with it (a file in the root of the site kept by hand, or
+        // changed after the plugin wrote it, stays); the one that was there before the plugin comes back
+        // (both folders: the state is in the cache where the folder of the plugin is or was read-only)
+        $dirs  = [JPATH_PLUGINS . '/system/aimarkdown/state', JPATH_CACHE . '/plg_system_aimarkdown'];
+        $root  = JPATH_ROOT . '/llms.txt';
+        $found = fn (string $name): array => array_values(array_filter(array_map(fn (string $dir): string => $dir . '/' . $name, $dirs), 'is_file'));
+        if (is_file($root)) {
+            $hashes = array_map(fn (string $file): string => trim((string) @file_get_contents($file)), $found('llms.owner'));
+            if ($hashes ? in_array(hash_file('sha256', $root), $hashes, true) : $found('llms.attempt')) {
+                @unlink($root);
             }
         }
+        $original = $found('llms.original.txt')[0] ?? '';
+        if ($original !== '' && !is_file($root) && !@copy($original, $root)) {
+            // the only copy: the folder it is in goes away now
+            $kept = rtrim((string) Factory::getApplication()->get('log_path', JPATH_ADMINISTRATOR . '/logs'), '/') . '/llms.original.txt';
+            Factory::getApplication()->enqueueMessage(Text::sprintf('PLG_SYSTEM_AIMARKDOWN_INSTALL_LLMS_KEPT', @copy($original, $kept) ? $kept : $original), 'warning');
+        }
+        $this->deleteDirectoryRecursively(JPATH_PLUGINS . '/system/aimarkdown/state');
         $this->deleteDirectoryRecursively(JPATH_CACHE . '/plg_system_aimarkdown');
 
         return true;
@@ -355,8 +383,7 @@ class PlgSystemAimarkdownInstallerScript extends InstallerScript
      */
     private function clearCaches(): void
     {
-        // only the Markdown pages: the state of /llms.txt in the same folder (llms.owner, llms.attempt, llms.base and
-        // llms.original.txt, the only copy of a file kept by hand before the first generation) must survive an update
+        // only the Markdown pages: where the folder of the plugin is read-only, the state of /llms.txt is here too
         foreach (glob(JPATH_CACHE . '/plg_system_aimarkdown/*') ?: [] as $file) {
             if (is_file($file) && preg_match('/\.(md|tmp)$/', $file)) {
                 @unlink($file);

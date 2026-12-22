@@ -3,6 +3,39 @@
     <changelog>
         <element>pkg_aimarkdown</element>
         <type>package</type>
+        <version>2.0.1</version>
+        <fix>
+            <item>The price in the Markdown is the product's own</item>
+            <item>Visits to /llms.txt are counted</item>
+            <item>"Clear Cache" of Joomla no longer stops /llms.txt</item>
+            <item>A /llms.txt kept by hand is not lost</item>
+            <item>A /llms.txt that could not be written is tried again after an hour</item>
+            <item>The control panel opens also when only the component is left</item>
+            <item>Collapsible blocks (details) stay in the Markdown of a page with an FAQ</item>
+            <item>Table cells keep their links, images and bold text</item>
+            <item>No space before a full stop or comma after a link or bold text</item>
+            <item>Indices are written as such</item>
+            <item>Exclude URLs from /llms.txt: a path matches whole parts of an address</item>
+            <item>The limit of items also applies to Joomla articles</item>
+            <item>2.0.0: Gridbox 3: the photos of a product gallery stay in the Markdown</item>
+            <item>2.0.0: Gridbox 3: Show Category, Show Author and Show Date work again</item>
+            <item>2.0.0: Gridbox 3: the variants of a product are a list again</item>
+            <item>2.0.0: Show Category, Show Author, Show Date and Show Tags also cover the post or product...</item>
+            <item>2.0.0: Show Custom Fields switched off leaves out the Field and Field Group elements of Gridbox</item>
+            <item>2.0.0: The price, code and stock of a product without them in its structured data (JSON-LD)...</item>
+            <item>2.0.0: /llms.txt with the Gridbox address mode "alias" links pages by their alias</item>
+        </fix>
+        <change>
+            <item>2.0.0: Tests: product pages in the markup of Gridbox 2 and 3 (also without JSON-LD), a...</item>
+        </change>
+        <note>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases/tag/v2.0.1" target="_blank" rel="noopener noreferrer">The full list of changes of 2.0.1 (GitHub)</a>]]></item>
+            <item><![CDATA[<a href="https://github.com/merserwis/plg_system_aimarkdown/releases" target="_blank" rel="noopener noreferrer">All versions and their changes (GitHub releases)</a>]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_aimarkdown</element>
+        <type>package</type>
         <version>2.0.0</version>
         <fix>
             <item>Gridbox 3: the photos of a product gallery stay in the Markdown</item>

@@ -23,6 +23,7 @@ use Joomla\CMS\Form\FormFactoryInterface;
 use Joomla\CMS\Language\Text;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Registry\Registry;
+use Merserwis\Plugin\System\AiMarkdown\Extension\AiMarkdown;
 
 final class Settings
 {
@@ -270,7 +271,8 @@ final class Settings
             }
         } catch (\Throwable $e) {
         }
-        $file = JPATH_ROOT . '/llms.txt';
+        // the component may be left without the plugin
+        $file = class_exists(AiMarkdown::class) ? AiMarkdown::publishedLlmsFile() : '';
 
         return ['visits' => $visits, 'llms' => is_file($file) ? round((int) filesize($file) / 1024, 1) : null];
     }

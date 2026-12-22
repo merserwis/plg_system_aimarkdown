@@ -2,6 +2,32 @@
 
 All changes of **AI Markdown for Gridbox**, newest first. Each version is also published as a [GitHub release](https://github.com/merserwis/plg_system_aimarkdown/releases) with its installation package.
 
+## 2.0.1 — 2026-12-22
+
+### 🛠 Fixes
+
+- **The price in the Markdown is the product's own.** A net or gross price written in another element of the page (a related product, the cart, the wishlist) could replace the price of the product: 49 PLN of a cable instead of 1000 PLN of the meter. Only the structured data (JSON-LD) and Gridbox's Add to Cart element of the product are read now, and a wishlist or cart page is no longer taken for a product.
+- **Visits to `/llms.txt` are counted.** The file was in the root of the site, so the web server sent it before Joomla and the plugin could not count the visit; it also went out without an encoding. The plugin now keeps the file in its own folder (`plugins/system/aimarkdown/state`) and serves it itself as `text/plain; charset=utf-8`, with `Last-Modified` and 304 answers. Each time the file is made, the plugin asks the site for a test address; where missing `.txt` files do not reach Joomla (no URL rewriting, some nginx configurations), the file stays in the root of the site as before, and the LLMS.txt page says that visits are not counted.
+- **"Clear Cache" of Joomla no longer stops `/llms.txt`.** What the plugin knows about the file was in the cache folder: once cleared, the file was not made again until the settings were saved, and the copy of a `/llms.txt` kept by hand was lost. It is in the folder above now.
+- **A `/llms.txt` kept by hand is not lost.** One put on the site after the plugin had already set an earlier one aside was overwritten; now both are kept, and the newest comes back when the generator is switched off or the plugin removed. If it cannot be put back on uninstall, its copy is left in the log folder of Joomla and a message says where.
+- **A `/llms.txt` that could not be written is tried again after an hour**, and *Generate now* asks to save the settings first when the generator is not switched on in them.
+- **The control panel opens also when only the component is left** and the plugin is uninstalled.
+- **Collapsible blocks (`details`) stay in the Markdown of a page with an FAQ.** On a page with an FAQ in its structured data all of them were removed, also those with other content (e.g. technical data). Only the questions that are in the FAQ section are left out.
+- **Table cells keep their links, images and bold text**, and lines of a cell are separated by `<br>` instead of running together; the rows of a table inside a cell are no longer repeated.
+- **No space before a full stop or comma after a link or bold text** (`[contact](…) .`).
+- **Indices are written as such:** `mm²`, `CO₂`, `10⁻³`, `IΔn` instead of `mm 2`, `CO 2`, `10 -3`, `I Δn`.
+- **Exclude URLs from /llms.txt: a path matches whole parts of an address.** `/blog` left out `/blog-news` too; now it leaves out `/blog` and `/blog/post`, and `/blog*` leaves out all of them. Entries without a slash at the start match anywhere, as before.
+- **The limit of items also applies to Joomla articles** in `/llms.txt`; they were always cut at 150.
+
+### 🧹 Changes
+
+- The setting *Show Description* is gone: it did nothing, because Gridbox has no element of that kind.
+
+### ⬆️ Update
+
+- If an entry in *Exclude URLs from /llms.txt* was meant to cover addresses that only begin with it (`/promo` for `/promo-2026`), add `*` at its end.
+- `/llms.txt` moves to its new place when it is made the next time; *Generate now* does it at once.
+
 ## 2.0.0 — 2026-12-09
 
 ### 🛠 Fixes

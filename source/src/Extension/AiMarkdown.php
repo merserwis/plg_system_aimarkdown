@@ -20,6 +20,7 @@ use Joomla\Database\DatabaseAwareInterface;
 use Joomla\Database\DatabaseAwareTrait;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Event\SubscriberInterface;
+use Joomla\Http\HttpFactory;
 
 /**
  * Main plugin class providing clean, cached Markdown negotiation with B2B Price Anchoring,
@@ -50,6 +51,18 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
 
     /** At most this many rows in the visit log; the oldest go first. */
     private const LOG_MAX_ROWS = 200000;
+
+    /** A missing .txt file asked for by the plugin itself: answered only when the web server sends such addresses to Joomla. */
+    private const LLMS_CHECK_FILE = 'aimarkdown-check.txt';
+
+    /** A space put around an inline element by parseNode(): dropped before punctuation (see normalizeWhitespace()). */
+    private const SOFT_SPACE = "\x01";
+
+    /** Put before an index (sub, sup) by parseNode(): it stays next to what it belongs to, "**mm**²". */
+    private const GLUE = "\x02";
+
+    /** A table cell is being converted: images and headings stay on the line. */
+    private bool $inTableCell = false;
 
     /** Placeholder of scheme://host:port inside cached Markdown (restored on reading). */
     private const HOST_PLACEHOLDER = "\0aimd-host\0";
@@ -106,7 +119,13 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         }
 
         // 2. Obsługa bezpośredniego zapytania o /llms.txt z logowaniem analityki
-        if ($this->isLlmsTxtRequest()) {
+        if ((bool) $this->params->get('enable_llmstxt', 0) && $this->isRootFileRequest(self::LLMS_CHECK_FILE)) {
+            header('Content-Type: text/plain; charset=utf-8');
+            header('Cache-Control: no-store');
+            echo self::LLMS_CHECK_FILE;
+            $app->close();
+        }
+        if ($this->isRootFileRequest('llms.txt')) {
             if ((bool) $this->params->get('enable_llmstxt', 0)) {
                 $this->serveLlmsTxt();
             }
@@ -279,8 +298,8 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
     /** Content changed: /llms.txt is made again at the next regeneration window (at most once an hour). */
     private function markLlmsStale(): void
     {
-        if ((bool) $this->params->get('enable_llmstxt', 0) && (is_dir($this->getCacheDir()) || @mkdir($this->getCacheDir(), 0755, true))) {
-            @touch($this->getCacheDir() . '/llms.stale');
+        if ((bool) $this->params->get('enable_llmstxt', 0)) {
+            @touch(self::llmsDir() . '/llms.stale');
         }
     }
 
@@ -299,7 +318,7 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
 
         $params = json_decode((string) ($table->params ?? ''), true);
         if (is_array($params) && empty($params['enable_llmstxt'])) {
-            // the web server serves the file directly: switched off means removed (our own file only)
+            // switched off means removed (our own file only)
             $this->removeOwnLlmsFile();
         }
     }
@@ -330,7 +349,9 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
             $this->recordSiteBase();
         }
         $this->sendJson(match ($action) {
-            'generate_llmstxt' => $this->generateLlmsTxtFile(),
+            // the plugin serves the file only with the saved setting on
+            'generate_llmstxt' => (bool) $this->params->get('enable_llmstxt', 0) ? $this->generateLlmsTxtFile()
+                : ['success' => false, 'message' => Text::_('PLG_SYSTEM_AIMARKDOWN_TASK_LLMS_DISABLED')],
             'settings_export'  => $this->exportSettings((array) $input->post->get('jform', [], 'array')),
             'settings_import'  => $this->importSettings((string) $input->post->get('data', '', 'raw')),
             'settings_reset'   => $this->resetSettings(),
@@ -530,10 +551,11 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         return (int) $db->setQuery($query)->loadResult();
     }
 
-    private function isLlmsTxtRequest(): bool
+    /** The request is for this file in the root of the site. */
+    private function isRootFileRequest(string $name): bool
     {
         $path     = rawurldecode(Uri::getInstance()->getPath());
-        $expected = rtrim(Uri::root(true), '/') . '/llms.txt';
+        $expected = rtrim(Uri::root(true), '/') . '/' . $name;
 
         return strcasecmp($path, $expected) === 0;
     }
@@ -542,26 +564,33 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
     {
         $app = $this->getApplication();
 
-        $filePath = $this->getLlmsFilePath();
-        if (!is_file($filePath) && $this->isTrustedHost() && $this->isLlmsRegenerationDue()) {
+        if (!is_file(self::publishedLlmsFile()) && $this->isTrustedHost() && $this->isLlmsRegenerationDue()) {
             $this->generateLlmsTxtFile();
         }
 
-        $content = is_file($filePath) ? (string) file_get_contents($filePath) : '';
+        $filePath = self::publishedLlmsFile();
+        $modified = is_file($filePath) ? (int) filemtime($filePath) : 0;
+        $since    = strtotime($app->getInput()->server->getString('HTTP_IF_MODIFIED_SINCE', ''));
+        $same     = $modified > 0 && $since !== false && $since >= $modified;
 
         if (!headers_sent()) {
-            if ($content === '') {
-                http_response_code(503);
-                header('Retry-After: 3600');
-            }
-            header('Content-Type: text/markdown; charset=utf-8');
+            // text/plain, as web servers send a .txt file: browsers show it instead of downloading it
+            header('Content-Type: text/plain; charset=utf-8');
             header('X-Content-Type-Options: nosniff');
             header('X-Robots-Tag: all');
-            header('Cache-Control: public, max-age=3600');
+            if ($modified === 0) {
+                http_response_code(503);
+                header('Retry-After: 3600');
+                header('Cache-Control: no-store');
+            } else {
+                http_response_code($same ? 304 : 200);
+                header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $modified) . ' GMT');
+                header('Cache-Control: public, max-age=3600');
+            }
         }
 
-        if ($app->getInput()->getMethod() !== 'HEAD') {
-            echo $content;
+        if ($modified > 0 && !$same && $app->getInput()->getMethod() !== 'HEAD') {
+            readfile($filePath);
         }
 
         // the visit is written to the database after the answer has gone out
@@ -1205,7 +1234,8 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         ];
 
         if ($customFaqFound) {
-            $trash[] = '//details';
+            // only the questions that are in the FAQ section now: other <details> are content of the page
+            $this->removeFaqDetails($xpath, $extractedFaq);
             $trash[] = '//*[self::h1 or self::h2 or self::h3][contains(translate(text(), "FAQ", "faq"), "faq")]';
         }
 
@@ -1252,11 +1282,6 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
             $trash[] = '//*[contains(concat(" ", normalize-space(@class), " "), " ba-content-date ")]';
             $trash[] = '//*[contains(concat(" ", normalize-space(@class), " "), " intro-post-date ")]';
             $trash[] = '//time';
-        }
-
-        if (!$this->params->get('show_description', 1)) {
-            $trash[] = '//*[contains(@class, "ba-item-product-description")]';
-            $trash[] = '//*[contains(@class, "ba-item-intro-text")]';
         }
 
         if (!$this->params->get('show_custom_fields', 1)) {
@@ -1473,6 +1498,19 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         }
 
         return $faqs;
+    }
+
+    /** Removes the <details> whose summary is one of the questions (compared by letters and digits only). */
+    private function removeFaqDetails(\DOMXPath $xpath, array $faqs): void
+    {
+        $key       = fn (string $text): string => mb_strtolower(preg_replace('/[^\p{L}\p{N}]+/u', '', $text));
+        $questions = array_map($key, array_column($faqs, 'q'));
+
+        foreach (iterator_to_array($xpath->query('//details[summary]')) as $details) {
+            if (in_array($key($xpath->evaluate('string(summary)', $details)), $questions, true)) {
+                $details->parentNode->removeChild($details);
+            }
+        }
     }
 
     /**
@@ -1950,12 +1988,7 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         }
 
         if ($meta['price'] === '') {
-            $priceNode = $xpath->query('//*[contains(@class, "ba-item-product-price")]|//*[contains(@class, "ba-product-price")]')->item(0);
-            $priceText = $this->cartPriceText($xpath);
-            // a price of 0 (on request) or a currency without an amount is no price
-            if (($this->parsePriceNumber($priceText) ?? 0) <= 0) {
-                $priceText = $priceNode ? trim(preg_replace('/\s+/u', ' ', $priceNode->textContent)) : '';
-            }
+            $priceText = $this->productPriceText($xpath);
             if ($priceText !== '') {
                 $meta['price']      = $priceText;
                 $meta['is_product'] = true;
@@ -2057,6 +2090,18 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         return is_numeric($clean) ? (float) $clean : null;
     }
 
+    /** The price shown for this product; 0 (on request) or a currency without an amount in Add to Cart is no price. */
+    private function productPriceText(\DOMXPath $xpath): string
+    {
+        $text = $this->cartPriceText($xpath);
+        if (($this->parsePriceNumber($text) ?? 0) > 0) {
+            return $text;
+        }
+        $node = $xpath->query('//*[contains(@class, "ba-item-product-price")]')->item(0);
+
+        return $node ? trim(preg_replace('/\s+/u', ' ', $node->textContent)) : '';
+    }
+
     /**
      * The price in the Add to Cart element of Gridbox, without the old (crossed-out) price of a sale:
      * Gridbox 3 shows that one next to it (ba-add-to-cart-price-sale), Gridbox 2 inside it, as the
@@ -2085,12 +2130,9 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
      */
     private function parseB2bPricing(array &$meta, \DOMXPath $xpath): void
     {
-        $priceText  = '';
-        $priceNodes = $xpath->query('//*[contains(@class, "ba-item-product-price")]|//*[contains(@class, "ba-product-price")]|//*[contains(@class, "product-price")]');
-        foreach ($priceNodes ?: [] as $node) {
-            $priceText .= ' ' . $node->textContent;
-        }
-        $priceText .= ' ' . $this->cartPriceText($xpath);
+        // only the price of this product: a net price of a related product, the cart or the wishlist
+        // (ba-product-price) must not replace it
+        $priceText = $this->productPriceText($xpath);
 
         // Normalise non-breaking/thin spaces (Gridbox formats prices with &nbsp;) before matching
         $priceText = str_replace(["\u{00A0}", "\u{202F}", "\u{2009}"], ' ', $priceText);
@@ -2260,33 +2302,47 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         foreach ($node->childNodes as $child) {
             $inner .= $this->parseNode($child);
         }
-        $inner = trim($inner);
+        $inner = trim($inner, " \t\n\r\0\x0B" . self::SOFT_SPACE . self::GLUE);
+        $soft  = self::SOFT_SPACE;
 
         switch ($tag) {
             case 'h1':
             case 'h2':
             case 'h3':
             case 'h4':
+                if ($this->inTableCell) {
+                    return "\n" . $inner . "\n";
+                }
                 return $inner !== '' ? "\n\n" . str_repeat('#', (int) $tag[1]) . ' ' . $inner . "\n\n" : '';
             case 'h5':
             case 'h6':
+                if ($this->inTableCell) {
+                    return "\n" . $inner . "\n";
+                }
                 return $inner !== '' ? "\n\n##### " . $inner . "\n\n" : '';
             case 'p':
                 return $inner !== '' ? "\n\n" . $inner . "\n\n" : '';
             case 'strong':
             case 'b':
-                return $inner !== '' ? ' **' . $inner . '** ' : '';
+                return $inner !== '' ? $soft . '**' . $inner . '**' . $soft : '';
             case 'em':
             case 'i':
-                return $inner !== '' ? ' *' . $inner . '* ' : '';
+                return $inner !== '' ? $soft . '*' . $inner . '*' . $soft : '';
             case 'code':
-                return $inner !== '' ? ' `' . str_replace('`', "'", $inner) . '` ' : '';
+                return $inner !== '' ? $soft . '`' . str_replace('`', "'", $inner) . '`' . $soft : '';
+            case 'sub':
+            case 'sup':
+                // "mm²" and "CO₂", not "mm 2"; an index of letters stays next to its symbol ("IΔn")
+                if (preg_match('/^[0-9+\-−–()]+$/u', $inner)) {
+                    $inner = strtr($inner, array_combine(mb_str_split('0123456789+-−–()'), mb_str_split($tag === 'sup' ? '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾' : '₀₁₂₃₄₅₆₇₈₉₊₋₋₋₍₎')));
+                }
+                return $inner !== '' ? self::GLUE . $inner : '';
             case 'a':
                 $href = trim($node->getAttribute('href'));
                 if ($href !== '' && stripos($href, 'javascript:') !== 0 && !str_starts_with($href, '#') && $inner !== '') {
-                    return ' [' . $inner . '](' . $this->escapeLinkUrl($this->toAbsoluteUrl($href, Uri::root())) . ') ';
+                    return $soft . '[' . $inner . '](' . $this->escapeLinkUrl($this->toAbsoluteUrl($href, Uri::root())) . ')' . $soft;
                 }
-                return ' ' . $inner . ' ';
+                return $soft . $inner . $soft;
             case 'li':
                 $parent = $node->parentNode;
                 if ($parent && strtolower($parent->nodeName) === 'ol') {
@@ -2342,9 +2398,10 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
                     return '';
                 }
                 $alt = str_replace(['[', ']'], ['\[', '\]'], trim($node->getAttribute('alt')));
-                return "\n![" . $alt . '](' . $this->escapeLinkUrl($this->toAbsoluteUrl($src, Uri::root())) . ")\n";
+                $image = '![' . $alt . '](' . $this->escapeLinkUrl($this->toAbsoluteUrl($src, Uri::root())) . ')';
+                return $this->inTableCell ? $soft . $image . $soft : "\n" . $image . "\n";
             default:
-                return ' ' . $inner . ' ';
+                return $soft . $inner . $soft;
         }
     }
 
@@ -2401,6 +2458,7 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
             if ($i % 2 === 1) {
                 continue;
             }
+            $part      = $this->resolveSoftSpaces($part);
             $part      = preg_replace('/^[ \t]+|[ \t]+$/m', '', $part);
             $parts[$i] = preg_replace('/ {2,}/', ' ', $part);
         }
@@ -2410,17 +2468,55 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         return preg_replace('/\n{3,}/', "\n\n", $md) ?? $md;
     }
 
+    /** Soft spaces next to a real one or to punctuation ("[link](…)." and not "[link](…) .") go away, the others become spaces. */
+    private function resolveSoftSpaces(string $text): string
+    {
+        $soft = self::SOFT_SPACE;
+        $text = preg_replace('/' . $soft . '*[ \t][ \t' . $soft . ']*/', ' ', $text);
+        $text = preg_replace('/' . $soft . '*' . self::GLUE . '/', '', $text);
+        $text = preg_replace('/' . $soft . '+(?=[.,;:!?%)\]}…”»])|(?<=[(\[{„“«])' . $soft . '+/u', '', $text) ?? $text;
+
+        return preg_replace('/' . $soft . '+/', ' ', $text);
+    }
+
+    /**
+     * A table cell on one line, with its links, images and emphasis; paragraphs and list items are
+     * separated by <br>. A nested table or code block has no form inside a cell: its text only.
+     */
+    private function parseTableCell(\DOMElement $cell): string
+    {
+        if ($cell->getElementsByTagName('table')->length || $cell->getElementsByTagName('pre')->length) {
+            $text = trim(preg_replace('/\s+/u', ' ', $cell->textContent));
+        } else {
+            $lines             = [];
+            $this->inTableCell = true;
+            foreach ($cell->childNodes as $child) {
+                $lines[] = $this->parseNode($child);
+            }
+            $this->inTableCell = false;
+            $lines = preg_split('/\n/', $this->resolveSoftSpaces(implode('', $lines)));
+            $lines = array_map(fn (string $line): string => trim(preg_replace('/\s+/u', ' ', $line)), $lines);
+            $text  = implode('<br>', array_filter($lines, fn (string $line): bool => $line !== ''));
+        }
+
+        return str_replace('|', '\|', $text);
+    }
+
     private function parseTable(\DOMNode $table): string
     {
         $rows    = [];
         $maxCols = 0;
 
         foreach ($table->getElementsByTagName('tr') as $tr) {
+            // rows of a nested table are in the text of its cell
+            for ($owner = $tr->parentNode; strtolower($owner->nodeName) !== 'table'; $owner = $owner->parentNode);
+            if (!$owner->isSameNode($table)) {
+                continue;
+            }
             $row = [];
             foreach ($tr->childNodes as $cell) {
                 if ($cell->nodeType === XML_ELEMENT_NODE && in_array(strtolower($cell->nodeName), ['th', 'td'], true)) {
-                    $cellText = trim(preg_replace('/\s+/u', ' ', $cell->textContent));
-                    $row[]    = str_replace('|', '\|', $cellText);
+                    $row[] = $this->parseTableCell($cell);
                 }
             }
             if (!empty($row)) {
@@ -2464,7 +2560,7 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
         if (trim((string) $this->getApplication()->get('live_site', '')) !== '') {
             return true;
         }
-        $base = @file_get_contents($this->getCacheDir() . '/llms.base');
+        $base = @file_get_contents(self::llmsDir() . '/llms.base');
 
         return is_string($base) && $base !== '' && hash_equals(trim($base), rtrim(Uri::root(), '/'));
     }
@@ -2484,50 +2580,171 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
     /** Remembers the site address (called in administrator requests only). */
     private function recordSiteBase(): void
     {
-        $dir = $this->getCacheDir();
-        if (is_dir($dir) || @mkdir($dir, 0755, true) || is_dir($dir)) {
-            @file_put_contents($dir . '/llms.base', rtrim(Uri::root(), '/'));
+        @file_put_contents(self::llmsDir() . '/llms.base', rtrim(Uri::root(), '/'));
+    }
+
+    /**
+     * Folder of the generated /llms.txt and of what the plugin knows about it (llms.owner, llms.base…). Not
+     * the cache: "Clear Cache" of Joomla deletes that, and with it the only copy of a file kept by hand
+     * and the site address, without which /llms.txt is not made again. Where the folder of the plugin is
+     * read-only, it is the cache after all.
+     */
+    private static function llmsDir(): string
+    {
+        foreach ([JPATH_PLUGINS . '/system/aimarkdown/state', JPATH_CACHE . '/plg_system_aimarkdown'] as $dir) {
+            if ((is_dir($dir) || @mkdir($dir, 0755, true) || is_dir($dir)) && is_writable($dir)) {
+                break;
+            }
         }
+
+        return $dir;
     }
 
     private function getLlmsFilePath(): string
     {
-        return JPATH_ROOT . '/llms.txt';
+        return self::llmsDir() . '/llms.txt';
     }
 
-    /** the SHA-256 of the file this plugin wrote last: what tells its /llms.txt from one kept by hand */
-    private function getLlmsOwnerPath(): string
+    /** The file visitors get at /llms.txt: one in the root of the site is served by the web server itself, before Joomla. */
+    public static function publishedLlmsFile(): string
     {
-        return $this->getCacheDir() . '/llms.owner';
+        $root = JPATH_ROOT . '/llms.txt';
+
+        return is_file($root) ? $root : self::llmsDir() . '/llms.txt';
     }
 
     /**
-     * Removes /llms.txt when the plugin made it and nobody has changed it since. A file kept by hand
-     * (or edited after the plugin wrote it) stays. Files of versions before 1.6.8 left no hash: those
-     * count as ours when the plugin has ever tried to generate one. The file that was there before the
-     * first generation (llms.original.txt) is put back.
+     * Whether the web server sends the address of a missing .txt file to Joomla. Not so without URL
+     * rewriting or where it answers for static files itself (nginx): /llms.txt has to be a real file there.
+     * Null: no answer (the server cannot open its own address, or is overloaded), nothing is known.
+     */
+    private function rootFilesReachJoomla(): ?bool
+    {
+        try {
+            $response = (new HttpFactory())->getHttp()->get(rtrim(Uri::root(), '/') . '/' . self::LLMS_CHECK_FILE . '?t=' . time(), [], 5);
+
+            $status   = (int) $response->getStatusCode();
+
+            return $status >= 500 ? null : $status === 200 && trim((string) $response->getBody()) === self::LLMS_CHECK_FILE;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** the SHA-256 of the file this plugin wrote last: what tells its file in the root of the site from one kept by hand */
+    private function getLlmsOwnerPath(): string
+    {
+        return self::llmsDir() . '/llms.owner';
+    }
+
+    /**
+     * The file in the root of the site was made by the plugin and nobody has changed it since. Files of
+     * versions before 1.6.8 left no hash: those count as ours when the plugin has ever tried to generate one.
+     */
+    private function isOwnRootFile(): bool
+    {
+        $owner = $this->getLlmsOwnerPath();
+
+        return is_file($owner)
+            ? hash_equals(trim((string) @file_get_contents($owner)), (string) @hash_file('sha256', JPATH_ROOT . '/llms.txt'))
+            : is_file(self::llmsDir() . '/llms.attempt');
+    }
+
+    /**
+     * One at a time: publishing the generated file and removing it when the generator is switched off.
+     * The lock is released with the returned handle.
+     *
+     * @return resource|false
+     */
+    private function lockLlmsFiles()
+    {
+        $lock = @fopen(self::llmsDir() . '/llms.publish.lock', 'c');
+        if ($lock) {
+            flock($lock, LOCK_EX);
+        }
+        clearstatcache();
+
+        return $lock;
+    }
+
+    /**
+     * A file in the root of the site that is not ours is copied to llms.original.txt before it is replaced.
+     * An earlier copy (the administrator has put a newer file there since) stays under its date.
+     */
+    private function keepForeignRootFile(): bool
+    {
+        $root     = JPATH_ROOT . '/llms.txt';
+        $original = self::llmsDir() . '/llms.original.txt';
+        if (!is_file($root) || $this->isOwnRootFile()) {
+            return true;
+        }
+        if (is_file($original)) {
+            if (hash_file('sha256', $original) === hash_file('sha256', $root)) {
+                return true;
+            }
+            if (!@rename($original, self::llmsDir() . '/llms.original.' . gmdate('Ymd-His', (int) filemtime($original)) . '.txt')) {
+                return false;
+            }
+        }
+
+        return @copy($root, $original);
+    }
+
+    /**
+     * Puts the generated text where visitors get it: served by the plugin (visits are counted, the encoding
+     * is sent), or, where /llms.txt cannot reach Joomla, a file in the root of the site. Only one of the two
+     * stays. Not when the generator was switched off while the text was being made (no llms.attempt).
+     */
+    private function publishLlmsTxt(string $txt, bool $viaJoomla): bool
+    {
+        $lock = $this->lockLlmsFiles();
+        $root = JPATH_ROOT . '/llms.txt';
+        $file = $this->getLlmsFilePath();
+        if (!is_file(self::llmsDir() . '/llms.attempt')) {
+            return false;
+        }
+        if ($viaJoomla) {
+            $done = $this->writeFile($file, $txt) && (!is_file($root) || @unlink($root));
+        } elseif ($done = $this->writeFile($root, $txt)) {
+            @unlink($file);
+        }
+        if ($done) {
+            @file_put_contents($this->getLlmsOwnerPath(), hash('sha256', $txt));
+        }
+        clearstatcache();
+
+        return $done;
+    }
+
+    /**
+     * Removes the generated /llms.txt. A file in the root of the site kept by hand (or edited after the
+     * plugin wrote it) stays. The file that was there before (llms.original.txt) is put back; when that
+     * fails, llms.owner stays and the next save of the settings tries again.
      */
     private function removeOwnLlmsFile(): void
     {
-        $file = $this->getLlmsFilePath();
-        if (!is_file($file)) {
+        $lock     = $this->lockLlmsFiles();
+        $dir      = self::llmsDir();
+        $root     = JPATH_ROOT . '/llms.txt';
+        $original = $dir . '/llms.original.txt';
+        @unlink($this->getLlmsFilePath());
+        if (!is_file($this->getLlmsOwnerPath()) && !is_file($dir . '/llms.attempt')) {
             return;
         }
-        $owner = $this->getLlmsOwnerPath();
-        $own   = is_file($owner)
-            ? hash_equals(trim((string) @file_get_contents($owner)), (string) @hash_file('sha256', $file))
-            : is_file($this->getCacheDir() . '/llms.attempt');
-        if (!$own) {
-            return;
+        $own = !is_file($root) || $this->isOwnRootFile();
+        // also tells a generation that is running not to publish its text
+        @unlink($dir . '/llms.attempt');
+        if ($own) {
+            $done = !is_file($root) || @unlink($root);
+            if (is_file($original)) {
+                $done = @copy($original, $root) && @unlink($original);
+            }
+            if (!$done) {
+                return;
+            }
         }
-        @unlink($file);
         // the plugin no longer manages the file: a /llms.txt written by hand afterwards is not taken for its own
-        @unlink($owner);
-        @unlink($this->getCacheDir() . '/llms.attempt');
-        $original = $this->getCacheDir() . '/llms.original.txt';
-        if (is_file($original) && @copy($original, $file)) {
-            @unlink($original);
-        }
+        @unlink($this->getLlmsOwnerPath());
     }
 
     /**
@@ -2537,15 +2754,16 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
      */
     private function isLlmsRegenerationDue(): bool
     {
-        $filePath = $this->getLlmsFilePath();
+        // what visitors get: after a failed publication it is still the old file, tried again
+        $filePath = self::publishedLlmsFile();
         $interval = max(3600, (int) $this->params->get('llms_auto_interval', 86400));
 
         // content saved since (llms.stale): made again without waiting for the interval
-        if (is_file($filePath) && (time() - (int) filemtime($filePath)) <= $interval && !is_file($this->getCacheDir() . '/llms.stale')) {
+        if (is_file($filePath) && (time() - (int) filemtime($filePath)) <= $interval && !is_file(self::llmsDir() . '/llms.stale')) {
             return false;
         }
 
-        $marker = $this->getCacheDir() . '/llms.attempt';
+        $marker = self::llmsDir() . '/llms.attempt';
 
         return !is_file($marker) || (time() - (int) filemtime($marker)) >= self::LLMS_RETRY_SECONDS;
     }
@@ -2578,27 +2796,25 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
      */
     public function generateLlmsTxtFile(): array
     {
-        $cacheDir = $this->getCacheDir();
-        if (!is_dir($cacheDir)) {
-            @mkdir($cacheDir, 0755, true);
-        }
+        $stateDir = self::llmsDir();
 
         // Only one generator at a time (several visitors may hit the regeneration window together)
-        $lock = @fopen($cacheDir . '/llms.lock', 'c');
+        $lock = @fopen($stateDir . '/llms.lock', 'c');
         if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) {
             fclose($lock);
             return ['success' => false, 'message' => Text::_('PLG_SYSTEM_AIMARKDOWN_LLMS_IN_PROGRESS')];
         }
 
-        // a file that is there and is not ours (no record of ours, no earlier attempt): kept aside before it is replaced
-        $target = $this->getLlmsFilePath();
-        if (is_file($target) && !is_file($this->getLlmsOwnerPath()) && !is_file($cacheDir . '/llms.attempt') && !is_file($cacheDir . '/llms.original.txt')) {
-            @copy($target, $cacheDir . '/llms.original.txt');
+        if (!$this->keepForeignRootFile()) {
+            if ($lock) {
+                fclose($lock);
+            }
+            return ['success' => false, 'message' => Text::_('PLG_SYSTEM_AIMARKDOWN_LLMS_WRITE_ERROR')];
         }
 
-        @touch($cacheDir . '/llms.attempt');
+        @touch($stateDir . '/llms.attempt');
         // removed before the build: content saved while it runs marks the file stale again
-        $wasStale = @unlink($cacheDir . '/llms.stale');
+        $wasStale = @unlink($stateDir . '/llms.stale');
 
         // large stores: thousands of routed links; the visitor's connection is not needed any more
         @ignore_user_abort(true);
@@ -2623,7 +2839,7 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
 
         // failed: the changed content still waits (tried again after LLMS_RETRY_SECONDS)
         if ($wasStale && empty($result['success'])) {
-            @touch($cacheDir . '/llms.stale');
+            @touch($stateDir . '/llms.stale');
         }
 
         return $result;
@@ -2918,8 +3134,10 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
                 ->where('(' . $db->quoteName('a.publish_down') . ' IS NULL OR ' . $db->quoteName('a.publish_down') . ' > ' . $now . ')')
                 ->order($sortBy === 'hits'
                     ? $db->quoteName('a.hits') . ' DESC, ' . $db->quoteName('a.id') . ' DESC'
-                    : $db->quoteName('a.id') . ' DESC')
-                ->setLimit(150);
+                    : $db->quoteName('a.id') . ' DESC');
+            if ($maxItems > 0) {
+                $query->setLimit($maxItems);
+            }
 
             $sectionContent = '';
             foreach ($db->setQuery($query)->loadAssocList() ?: [] as $art) {
@@ -2940,17 +3158,11 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
             }
         }
 
-        // Atomic write: a bot fetching /llms.txt never gets a truncated file
-        $targetPath = $this->getLlmsFilePath();
-        $tmpPath    = $targetPath . '.' . bin2hex(random_bytes(4)) . '.tmp';
-
-        if (@file_put_contents($tmpPath, $txt) === false || !@rename($tmpPath, $targetPath)) {
-            @unlink($tmpPath);
+        // no answer to the check: as it was
+        $viaJoomla = $this->rootFilesReachJoomla() ?? self::publishedLlmsFile() === $this->getLlmsFilePath() && is_file($this->getLlmsFilePath());
+        if (!$this->publishLlmsTxt($txt, $viaJoomla)) {
             return ['success' => false, 'message' => Text::_('PLG_SYSTEM_AIMARKDOWN_LLMS_WRITE_ERROR')];
         }
-
-        clearstatcache(true, $targetPath);
-        @file_put_contents($this->getLlmsOwnerPath(), hash('sha256', $txt));
 
         return [
             'success'     => true,
@@ -2958,7 +3170,21 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
             'date'        => Factory::getDate('now', $app->get('offset', 'UTC'))->format('Y-m-d H:i:s', true),
             'size'        => round(strlen($txt) / 1024, 2) . ' KB',
             'links_count' => $totalLinksCount,
+            'path'        => self::publishedLlmsFile(),
+            'static'      => !$viaJoomla,
         ];
+    }
+
+    /** Atomic write: a bot fetching the file never gets a truncated one. */
+    private function writeFile(string $path, string $content): bool
+    {
+        $tmpPath = $path . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        if (@file_put_contents($tmpPath, $content) !== false && @rename($tmpPath, $path)) {
+            return true;
+        }
+        @unlink($tmpPath);
+
+        return false;
     }
 
     /**
@@ -3182,13 +3408,16 @@ final class AiMarkdown extends CMSPlugin implements SubscriberInterface, Databas
     }
 
     /**
-     * Check if a given URL matches any rule in the exclude list.
+     * Check if a given URL matches any rule in the exclude list. A path ("/blog") matches whole parts of
+     * the address: /blog and /blog/post, not /blog-news ("/blog*" does); other text matches anywhere.
      */
     private function isUrlExcluded(string $url, array $excludeList): bool
     {
+        $path = preg_replace('~^https?://[^/]+~i', '', $url);
         foreach ($excludeList as $rule) {
-            $rule = trim($rule);
-            if ($rule !== '' && stripos($url, $rule) !== false) {
+            $rule    = trim($rule);
+            $pattern = '~' . str_replace('\*', '.*', preg_quote($rule, '~')) . '(?:(?<=/)|(?=[/?#.]|$))~iu';
+            if ($rule !== '' && (str_starts_with($rule, '/') ? preg_match($pattern, $path) === 1 : stripos($url, $rule) !== false)) {
                 return true;
             }
         }

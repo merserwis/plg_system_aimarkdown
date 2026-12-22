@@ -9,6 +9,7 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Session\Session;
 use Joomla\CMS\Uri\Uri;
+use Merserwis\Plugin\System\AiMarkdown\Extension\AiMarkdown;
 
 /**
  * Form field rendering the LLMS.txt status, progress bar, link counter, and generation button.
@@ -19,7 +20,7 @@ class LlmsField extends FormField
 
     protected function getInput(): string
     {
-        $filePath   = JPATH_ROOT . '/llms.txt';
+        $filePath   = AiMarkdown::publishedLlmsFile();
         $fileExists = is_file($filePath);
         $fileSize   = $fileExists ? round(filesize($filePath) / 1024, 2) . ' KB' : '0 KB';
         $fileDate   = $fileExists ? HTMLHelper::_('date', Factory::getDate('@' . filemtime($filePath))->toSql(), 'Y-m-d H:i:s') : Text::_('PLG_SYSTEM_AIMARKDOWN_LLMS_NOT_GENERATED');
@@ -43,7 +44,7 @@ class LlmsField extends FormField
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
                     <h3 class="h5 mb-1"><?php echo $t('LLMS_FILE_STATUS'); ?></h3>
-                    <small class="text-muted"><?php echo $t('LLMS_TARGET_PATH'); ?> <code><?php echo htmlspecialchars($filePath, ENT_QUOTES, 'UTF-8'); ?></code></small>
+                    <small class="text-muted"><?php echo $t('LLMS_TARGET_PATH'); ?> <code id="llms-path"><?php echo htmlspecialchars($filePath, ENT_QUOTES, 'UTF-8'); ?></code></small>
                 </div>
                 <div>
                     <?php if ($fileExists): ?>
@@ -75,6 +76,8 @@ class LlmsField extends FormField
                     </div>
                 </div>
             </div>
+
+            <div id="llms-static-note" class="alert alert-info py-2 small"<?php echo is_file(JPATH_ROOT . '/llms.txt') ? '' : ' style="display: none;"'; ?>><?php echo $t('LLMS_STATIC_NOTE'); ?></div>
 
             <!-- Animowany pasek postępu (widoczny podczas generowania) -->
             <div id="llms-progress-wrapper" class="mb-3" style="display: none;">
@@ -150,6 +153,8 @@ class LlmsField extends FormField
                 if (data && data.success) {
                     document.getElementById('llms-date').textContent = data.date;
                     document.getElementById('llms-size').textContent = data.size;
+                    document.getElementById('llms-path').textContent = data.path;
+                    document.getElementById('llms-static-note').style.display = data.static ? '' : 'none';
                     document.getElementById('llms-links').textContent = T.links.replace('%d', String(data.links_count || 0));
                     
                     const badge = document.getElementById('llms-status-badge');

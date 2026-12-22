@@ -7,7 +7,7 @@
     <creationDate>2026-10-15</creationDate>
     <copyright>Copyright (C) 2026 Merserwis. All rights reserved.</copyright>
     <license>GNU Affero General Public License version 3 or later (AGPL-3.0-or-later)</license>
-    <version>2.0.0</version>
+    <version>2.0.1</version>
     <description>PLG_SYSTEM_AIMARKDOWN_XML_DESCRIPTION</description>
     
     <namespace path="src">Merserwis\Plugin\System\AiMarkdown</namespace>
@@ -15,6 +15,7 @@
     <files>
         <folder plugin="aimarkdown">services</folder>
         <folder>src</folder>
+        <folder>state</folder>
         <filename>script.php</filename>
         <folder>language</folder>
     </files>
@@ -239,19 +240,6 @@
                     type="radio"
                     label="PLG_SYSTEM_AIMARKDOWN_SHOW_DATE_LABEL"
                     description="PLG_SYSTEM_AIMARKDOWN_SHOW_DATE_DESC"
-                    layout="joomla.form.field.radio.switcher"
-                    default="1"
-                    filter="integer"
-                >
-                    <option value="0">JNO</option>
-                    <option value="1">JYES</option>
-                </field>
-
-                <field
-                    name="show_description"
-                    type="radio"
-                    label="PLG_SYSTEM_AIMARKDOWN_SHOW_DESCRIPTION_LABEL"
-                    description="PLG_SYSTEM_AIMARKDOWN_SHOW_DESCRIPTION_DESC"
                     layout="joomla.form.field.radio.switcher"
                     default="1"
                     filter="integer"
